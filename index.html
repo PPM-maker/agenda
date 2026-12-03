@@ -97,6 +97,15 @@ h3{font-size:clamp(22px,3vw,30px);line-height:1.1;letter-spacing:-.02em;margin:0
 @media(max-width:600px){.mx{grid-template-columns:minmax(0,1fr)}.ax,.ay{display:none}.q{min-height:0}}
 @media(prefers-reduced-motion:no-preference){.card{transition:border-color .2s}.card:hover{border-color:var(--c)}}
 </style>
+.when .lbl2{display:block;font-weight:400;opacity:.65;font-size:12px;margin-top:2px}
+.whenout{font-size:13px;min-height:18px;margin:5px 0 2px;color:var(--mut)}
+.whenout.err{color:var(--q1)}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.dchips .chip{height:32px;padding:0 10px;font-size:13px;color:inherit}
+.dchips.hch .chip{min-width:40px;padding:0 8px;font-variant-numeric:tabular-nums}
+.when .wrow{margin-bottom:0}
+#f_hh{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+
 <style>
 header{padding-top:max(clamp(18px,3vw,40px),env(safe-area-inset-top))}
 .who{display:flex;gap:10px;align-items:center;font-size:14px;opacity:.9}
@@ -435,9 +444,18 @@ summary{color:var(--ink)}
 <div class="modal" id="modal"><form class="sheet" id="form">
   <h2 id="ftitle" style="margin:0 0 14px">Actividad</h2>
   <div class="f"><label for="f_t">Título</label><input id="f_t" required maxlength="300"></div>
+  <div class="f when"><label for="f_when">Cuándo <span class="lbl2">Escribe, por ejemplo: mañana 1630 · vie 0900 · 15/12 1400</span></label>
+    <input id="f_when" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="mañana 1630">
+    <div class="whenout" id="whenout" aria-live="polite"></div>
+    <div class="dchips" id="dchips"></div>
+    <div class="g2 wrow">
+      <div class="f"><label for="f_hh">Hora (24 h)</label><input id="f_hh" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="HHMM"></div>
+      <div class="f"><label for="f_d">Otra fecha</label><input id="f_d" type="date"></div>
+    </div>
+    <div class="dchips hch" id="hchips"></div>
+    <input type="hidden" id="f_h">
+  </div>
   <div class="g2">
-    <div class="f"><label for="f_d">Fecha límite</label><input id="f_d" type="date"></div>
-    <div class="f"><label for="f_h">Hora</label><input id="f_h" type="time"></div>
     <div class="f"><label for="f_i">Importancia (impacto)</label><select id="f_i"><option value="5">5 · Crítica</option><option value="4">4 · Alta</option><option value="3">3 · Media</option><option value="2">2 · Baja</option><option value="1">1 · Mínima</option></select></div>
     <div class="f"><label for="f_e">Esfuerzo (horas)</label><input id="f_e" type="number" min="0.25" step="0.25" value="1"></div>
   </div>
@@ -764,7 +782,7 @@ $('dtest').onclick=async()=>{$('dnote').textContent='Enviando…';
 function openForm(t,preset,split,focus){
   editing=t||null;const x=t||{title:$('qt').value.trim(),imp:3,eff:1,vis:'privada',shared:[],...(preset||{})};
   $('ftitle').textContent=t?'Editar actividad':'Nueva actividad';
-  $('f_t').value=x.title||'';$('f_d').value=x.due||'';$('f_h').value=x.time||'';$('f_i').value=x.imp||3;$('f_e').value=x.eff||1;$('f_v').value=x.vis;$('f_a').value=x.area||'';$('f_w').value=(x.shared||[]).join(', ');$('f_u').checked=!!x.urg;$('f_q').value=x.quad||'';
+  $('f_t').value=x.title||'';$('f_d').value=x.due||'';$('f_h').value=(x.time||'').slice(0,5);$('f_hh').value=$('f_h').value;$('f_when').value='';whenRefresh();$('f_i').value=x.imp||3;$('f_e').value=x.eff||1;$('f_v').value=x.vis;$('f_a').value=x.area||'';$('f_w').value=(x.shared||[]).join(', ');$('f_u').checked=!!x.urg;$('f_q').value=x.quad||'';
   $('f_g').innerHTML='<option value="">Sin objetivo</option>'+Object.values(goals).map(g=>`<option value="${esc(g.id)}">${esc(g.name)} (${GN[g.prio]})</option>`).join('')+(x.goal&&!goals[x.goal]?'<option value="'+esc(x.goal)+'">Objetivo de otra persona</option>':'');$('f_g').value=x.goal||'';$('f_n').value=x.notes||'';$('f_r').value=x.rec||'';$('f_fo').value=x.focus||'';$('f_dl').value=x.deleg||'';$('f_fu').value=x.follow||'';effHint();$('f_parts').value='';$('splitbox').hidden=!split;bigHint();
   const advSet=!!(x.vis&&x.vis!=='privada'||x.goal||x.area||x.quad||x.focus||x.rec||x.deleg||x.urg);
   $('fmore').open=!simpleMode()||advSet||focus==='f_dl';
@@ -797,7 +815,61 @@ $('splitgo').onclick=async()=>{
 $('f_v').onchange=()=>$('f_wbox').style.display=$('f_v').value==='compartida'?'':'none';
 $('fcancel').onclick=()=>$('modal').classList.remove('on');
 $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('on')};
+// --- fecha y hora rápidas (hora de 24 h) ---
+const WDN=['dom','lun','mar','mié','jue','vie','sáb'];
+const WDK={dom:0,domingo:0,lun:1,lunes:1,mar:2,martes:2,mie:3,miercoles:3,jue:4,jueves:4,vie:5,viernes:5,sab:6,sabado:6};
+const MESK={ene:1,enero:1,feb:2,febrero:2,mar:3,marzo:3,abr:4,abril:4,may:5,mayo:5,jun:6,junio:6,jul:7,julio:7,ago:8,agosto:8,sep:9,sept:9,septiembre:9,set:9,setiembre:9,oct:10,octubre:10,nov:11,noviembre:11,dic:12,diciembre:12};
+const addD=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return ymd(d)};
+function hhmm(v){ // "1630","930","16","16:30","16.30","16h","4pm" → "16:30"
+  v=String(v||'').toLowerCase().replace(/\s+/g,'').replace(/(hrs?|horas?|h)$/,'');if(!v)return'';
+  let m=/^(\d{1,2})(?:[:.](\d{1,2}))?(am|pm)?$/.exec(v)||/^(\d{1,2})(\d{2})(am|pm)?$/.exec(v);if(!m)return null;
+  let h=+m[1],mi=+(m[2]||0);if(m[2]&&m[2].length===1)mi*=10;
+  if(m[3]==='pm'&&h<12)h+=12;if(m[3]==='am'&&h===12)h=0;
+  return h<=23&&mi<=59?String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0'):null}
+function parseWhen(raw){
+  let s=' '+String(raw||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/,/g,' ').replace(/\s+/g,' ').trim()+' ';
+  let due='',time='',none=false;const take=(re,f)=>{const m=re.exec(s);if(!m)return false;s=s.slice(0,m.index)+' '+s.slice(m.index+m[0].length);f(m);return true};
+  take(/ sin fecha /,()=>none=true);
+  const today=ymd(new Date()),yy=new Date().getFullYear();
+  const mk=(y,mo,d)=>{const t=new Date(y,mo-1,d);return t.getMonth()===mo-1&&t.getDate()===d?ymd(t):null};
+  // hora: "a las 16", "16:30", "16.30", "1630", "930", "16h"
+  take(/ (?:a las? )?(\d{1,2}[:.]\d{2}|\d{3,4}|\d{1,2} ?(?:h|hrs?|horas?)|\d{1,2} ?(?:am|pm))(?= )/,m=>{const v=hhmm(m[1]);if(v)time=v;else time=null})||
+    take(/ a las? (\d{1,2})(?= )/,m=>{time=hhmm(m[1])});
+  // fecha
+  take(/ pasado ?manana /,()=>due=addD(2))||take(/ (?:manana|man) /,()=>due=addD(1))||take(/ hoy /,()=>due=today)||
+  take(/ (?:en )?\+?(\d{1,3}) ?(d|dias?|sem|semanas?)(?= )/,m=>due=addD(+m[1]*(m[2][0]==='s'?7:1)))||
+  take(/ (\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))? /,m=>{let y=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):yy;let r=mk(y,+m[2],+m[1]);if(r&&!m[3]&&r<today)r=mk(y+1,+m[2],+m[1]);due=r||null})||
+  take(/ (?:el )?(\d{1,2}) (?:de )?([a-z]{3,10})(?: (?:de )?(\d{4}))? /,m=>{const mo=MESK[m[2]];if(!mo){due=null;return}let y=m[3]?+m[3]:yy;let r=mk(y,mo,+m[1]);if(r&&!m[3]&&r<today)r=mk(y+1,mo,+m[1]);due=r||null})||
+  take(/ (?:el |este |esta |proximo |proxima )*(dom|domingo|lun|lunes|mar|martes|mie|miercoles|jue|jueves|vie|viernes|sab|sabado) /,m=>{const w=WDK[m[1]];let n=(w-new Date().getDay()+7)%7||7;due=addD(n)})||
+  take(/ el (\d{1,2}) /,m=>{const d=+m[1],t=new Date();let r=mk(t.getFullYear(),t.getMonth()+1,d);if(r&&r<today){const n=new Date(t.getFullYear(),t.getMonth()+1,1);r=mk(n.getFullYear(),n.getMonth()+1,d)}due=r||null});
+  // un número suelto que quede: hora (24 h)
+  if(time===''&&!s.trim().match(/\D/)&&s.trim()){const v=hhmm(s.trim());if(v){time=v;s=' '}}
+  const bad=due===null||time===null||s.trim().length>0;
+  return{due:none?'':due,time,none,bad,rest:s.trim()}}
+function fmtWhen(d,t){if(!d&&!t)return'Sin fecha';const x=d?new Date(d+'T12:00'):null;const n=d?Math.round((new Date(d+'T12:00')-new Date(ymd(new Date())+'T12:00'))/864e5):null;
+  const rel=n===0?'hoy':n===1?'mañana':n===-1?'ayer':'';const dd=x?x.toLocaleDateString('es',{weekday:'long',day:'numeric',month:'short'}):'';return (rel?rel+', ':'')+dd+(t?(dd?' · ':'')+t+' h':'')}
+function whenRefresh(){
+  const d=$('f_d').value,h=$('f_h').value,today=ymd(new Date());
+  const ds=[['Hoy',addD(0)],['Mañana',addD(1)]];for(let i=2;i<=6;i++){const x=new Date();x.setDate(x.getDate()+i);ds.push([WDN[x.getDay()][0].toUpperCase()+WDN[x.getDay()].slice(1)+' '+x.getDate(),addD(i)])}
+  ds.push(['+1 sem',addD(7)]);
+  $('dchips').innerHTML=ds.map(([l,v])=>`<button type="button" class="chip" data-dv="${v}" aria-pressed="${d===v}">${l}</button>`).join('')+`<button type="button" class="chip" data-dv="" aria-pressed="${!d}">Sin fecha</button>`;
+  const hs=['08','09','10','11','12','13','14','15','16','17','18','19'];
+  $('hchips').innerHTML=hs.map(x=>`<button type="button" class="chip" data-hv="${x}:00" aria-pressed="${h===x+':00'}">${x}</button>`).join('')+`<button type="button" class="chip" data-hv="" aria-pressed="${!h}">Sin hora</button>`;
+  const o=$('whenout');o.classList.remove('err');o.textContent='→ '+fmtWhen(d,h)+(d&&d<today?' (ya pasó)':'')}
+$('f_when').oninput=()=>{const v=$('f_when').value,o=$('whenout');if(!v.trim()){whenRefresh();return}
+  const r=parseWhen(v);
+  if(r.due)$('f_d').value=r.due;else if(r.none){$('f_d').value='';$('f_h').value='';$('f_hh').value=''}
+  if(r.time){$('f_h').value=r.time;$('f_hh').value=r.time;if(!r.due&&!r.none&&!$('f_d').value)$('f_d').value=r.time>new Date().toTimeString().slice(0,5)?addD(0):addD(1)}
+  whenRefresh();if(r.bad){o.classList.add('err');o.textContent='No entendí «'+(r.rest||v.trim())+'». Prueba: mañana 1630 · vie 0900 · 15/12 14'}};
+$('f_when').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('f_when').blur()}};
+$('f_hh').oninput=()=>{const v=hhmm($('f_hh').value),o=$('whenout');if(v===null){o.classList.add('err');o.textContent='Hora no válida. Usa 24 h: 0930, 1630, 18';return}$('f_h').value=v;whenRefresh()};
+$('f_hh').onblur=()=>{const v=hhmm($('f_hh').value);if(v!==null)$('f_hh').value=v};
+$('f_d').onchange=whenRefresh;
+$('dchips').onclick=e=>{const b=e.target.closest('[data-dv]');if(!b)return;$('f_d').value=b.dataset.dv;if(!b.dataset.dv){$('f_h').value='';$('f_hh').value=''}$('f_when').value='';whenRefresh()};
+$('hchips').onclick=e=>{const b=e.target.closest('[data-hv]');if(!b)return;$('f_h').value=b.dataset.hv;$('f_hh').value=b.dataset.hv;if(b.dataset.hv&&!$('f_d').value)$('f_d').value=addD(0);$('f_when').value='';whenRefresh()};
 function formTask(){
+  if($('f_hh').value.trim()&&hhmm($('f_hh').value)===null){toast('Revisa la hora: usa 24 h, por ejemplo 1630.');return null}
+  $('f_h').value=hhmm($('f_hh').value)||'';
   const shared=$('f_w').value.split(/[,;\s]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
   const t={...(editing||{id:uidGen(),done:false,_new:true}),title:$('f_t').value.trim(),due:$('f_d').value,time:$('f_h').value,imp:+$('f_i').value,eff:Math.max(.25,+$('f_e').value||1),vis:$('f_v').value,area:$('f_a').value.trim(),shared:$('f_v').value==='compartida'?shared:[],urg:$('f_u').checked,notes:$('f_n').value.trim(),sample:false,quad:+$('f_q').value||null,goal:$('f_g').value||null,rec:$('f_r').value,focus:$('f_fo').value,inbox:false,deleg:$('f_dl').value.trim(),follow:$('f_dl').value.trim()?($('f_fu').value||plusDays(3)):''};
   if(t.quad){fitImp(t)}
