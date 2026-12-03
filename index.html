@@ -528,7 +528,7 @@ const gm=t=>{const g=goalOf(t);return g?GW[g.prio]||1:1};
 const val=t=>2**(t.imp-1)*gm(t); // cada nivel de importancia duplica; el objetivo multiplica ×2 (alta) o ×1,5 (media)
 const ratio=t=>val(t)/Math.max(+t.eff||1,.25);
 const canEdit=t=>isMine(t)||sharedToMe(t);
-const dueLabel=t=>{const d=daysLeft(t);if(d==null)return'';if(d<0)return'Vencida hace '+(-d)+' d';if(d===0)return'Hoy'+(t.time?' '+t.time:'');if(d===1)return'Mañana';if(d<7)return'En '+d+' días';return new Date(t.due+'T00:00').toLocaleDateString('es',{day:'numeric',month:'short'})};
+const dueLabel=t=>{const d=daysLeft(t);if(d==null)return'';if(d<0)return'Vencida hace '+(-d)+' d';const h=t.time?' '+t.time.slice(0,5):'';if(d===0)return'Hoy'+h;if(d===1)return'Mañana'+h;if(d<7)return'En '+d+' días'+h;return new Date(t.due+'T00:00').toLocaleDateString('es',{day:'numeric',month:'short'})+h};
 const hfmt=h=>{h=+h||0;const m=Math.round(h*60);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60:'')};
 
 function fromRow(r){return{id:r.id,owner:r.owner,title:r.title||'',notes:r.notes||'',due:r.due||'',time:r.time||'',imp:+r.imp||3,eff:+r.eff||1,area:r.area||'',vis:r.vis||'privada',shared:(r.shared_with||[]).map(x=>String(x).toLowerCase()),urg:!!r.urg,done:!!r.done,doneAt:r.done_at?Date.parse(r.done_at):null,sample:!!r.sample,quad:r.quad||null,goal:r.goal||null,inbox:!!r.inbox,rec:r.rec||'',createdAt:r.created_at?Date.parse(r.created_at):null,deleg:r.deleg||'',follow:r.follow||'',spent:+r.spent||0,runAt:r.run_at?Date.parse(r.run_at):null,doneQuad:r.done_quad||null,doneVital:r.done_vital??null,focus:r.focus||''}}
@@ -593,7 +593,8 @@ function render(){
   const pendAll=all.filter(t=>!t.done),waiting=pendAll.filter(t=>t.deleg),pend=pendAll.filter(t=>!t.deleg),shown=pend.filter(t=>filter==='todas'||t.vis===filter);
   const P=pareto(pend);LAST={pend,waiting,P};
   $('filters').innerHTML=[['todas','Todas'],['privada','Privadas'],['compartida','Compartidas'],['publica','Públicas']].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${l} · ${k==='todas'?pend.length:pend.filter(t=>t.vis===k).length}</button>`).join('');
-  const byQ=q=>shown.filter(t=>quad(t)===q).sort((a,b)=>(P.vital.has(b.id)?1:0)-(P.vital.has(a.id)?1:0)||(daysLeft(a)??999)-(daysLeft(b)??999)||val(b)-val(a));
+  const when=t=>(t.due||'9999-12-31')+' '+(t.time||'99:99');
+  const byQ=q=>shown.filter(t=>quad(t)===q).sort((a,b)=>when(a).localeCompare(when(b))||(P.vital.has(b.id)?1:0)-(P.vital.has(a.id)?1:0)||val(b)-val(a));
   const qbox=q=>`<div class="q" data-q="${q}" style="--c:var(${QN[q][2]})"><h2><span class="lamp${byQ(q).length?' on':''}"></span><span class="qn">${QN[q][0]}</span><span class="qc">${byQ(q).length}</span></h2><div class="hint">${QN[q][1]}</div>${byQ(q).map(t=>card(t,P.vital)).join('')||'<div class="empty">Nada aquí.</div>'}</div>`;
   $('mx').innerHTML=`<div></div><div class="ax">Urgente</div><div class="ax">No urgente</div><div class="ay">Importante</div>${qbox(1)}${qbox(2)}<div class="ay">Menos importante</div>${qbox(3)}${qbox(4)}`;
   $('sample').innerHTML=all.length?((all.some(t=>t.sample&&isMine(t))||Object.values(goals).some(g=>g.sample))?'Hay actividades de ejemplo. <button class="btn" id="clrs" style="height:34px">Borrar ejemplos</button>':''):'Aún no tienes actividades. <button class="btn" id="lds" style="height:34px">Cargar ejemplos para probar</button>';
