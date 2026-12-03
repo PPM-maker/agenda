@@ -12,7 +12,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=Inter:wght@400..650&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem('ap_theme')==='"ed"')document.documentElement.classList.add('t-ed')}catch(e){}</script>
 <style>
 /* VOICE everyday work tool: calm, exact, quick to use on a phone
    IDEA a printed weekly planner page: cobalt title strip, a 2x2 priority grid, a day plan in the margin
@@ -226,9 +227,10 @@ a.ol,.lnk{color:var(--q2)}
 .planhead{display:grid;grid-template-columns:240px minmax(0,1fr);gap:8px 28px;align-items:center;grid-column:1/-1}
 .gfig{width:240px;max-width:100%}.gfig svg{display:block;width:100%;height:auto}
 #gauge text{stroke:none;paint-order:normal}
-.gn{font:600 13px Archivo,Arial,sans-serif;font-stretch:112%;fill:#f1ede2}
-.gv{font:700 30px Archivo,Arial,sans-serif;font-stretch:118%;fill:#f1ede2}.gv.over{fill:#ff4b55}.gu{font-size:15px;font-weight:600}
-.gl2{font:600 10px Archivo,Arial,sans-serif;fill:#a6a196;letter-spacing:.08em}
+:root{--g-face1:#1c1c1f;--g-face2:#050506;--g-bez1:#d9d6cf;--g-bez2:#6e6c68;--g-bez3:#bdbab3;--g-tick:#f1ede2;--g-red:#d6262f;--g-needle:#ff6a1a;--g-hub:#111;--g-hubr:#55534f;--g-num:#f1ede2;--g-lab:#a6a196;--g-over:#ff4b55}
+.gn{font:600 13px Archivo,Arial,sans-serif;font-stretch:112%;fill:var(--g-num)}
+.gv{font:700 30px Archivo,Arial,sans-serif;font-stretch:118%;fill:var(--g-num)}.gv.over{fill:var(--g-over)}.gu{font-size:15px;font-weight:600}
+.gl2{font:600 10px Archivo,Arial,sans-serif;fill:var(--g-lab);letter-spacing:.08em}
 #planpn{display:block}
 #planpn .pinfo .row{margin-bottom:6px}
 #planpn .sug{margin-top:10px}
@@ -242,12 +244,78 @@ summary{color:var(--ink)}
 .split:hover{color:var(--ink)}
 .run.on{color:var(--q1);text-decoration:none;font-weight:700}
 </style>
+<style>
+/* VOICE   editorial: calm, precise, made to be read; a well-set magazine page
+   IDEA    the planner as a printed journal: white paper, hairline rules, serif titles
+   PICTURE the same tachometer, drawn as a light hairline instrument with an ultramarine needle
+   COLOUR  paper #f6f5f2, white surfaces, ink #16181d, ultramarine #2337c6; quadrants as thin coloured rules
+   TYPE    Spectral 600 titles + Inter text, larger sizes and higher contrast
+   LAYOUT  same structure; more air, fewer fills, one accent */
+.t-ed{--bg:light-dark(#f6f5f2,#0e1016);--panel:light-dark(#ffffff,#161922);--ink:light-dark(#16181d,#eceef3);--mut:light-dark(#4f5560,#a7aebb);--line:light-dark(#e3e1db,#272b36);--strip:light-dark(#ffffff,#0e1016);
+  --q1:light-dark(#b42318,#ff7a6e);--q2:light-dark(#2337c6,#9aa9ff);--q3:light-dark(#9a5b00,#f2b54a);--q4:light-dark(#667085,#98a2b3);--acc:var(--q2);
+  --g-face1:light-dark(#ffffff,#1b1f2a);--g-face2:light-dark(#f3f2ee,#12151d);--g-bez1:light-dark(#d9d7d0,#39404f);--g-bez2:light-dark(#c9c6be,#2a2f3b);--g-bez3:light-dark(#e2e0da,#3a4150);
+  --g-tick:light-dark(#16181d,#eceef3);--g-red:light-dark(#d7493f,#ff7a6e);--g-needle:light-dark(#2337c6,#9aa9ff);--g-hub:light-dark(#ffffff,#161922);--g-hubr:light-dark(#16181d,#eceef3);--g-num:light-dark(#16181d,#eceef3);--g-lab:light-dark(#6b717c,#98a2b3);--g-over:light-dark(#b42318,#ff7a6e)}
+.t-ed body{font:16.5px/1.6 Inter,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;font-stretch:normal;letter-spacing:-.003em}
+.t-ed h1,.t-ed h2,.t-ed h3,.t-ed .q h2,.t-ed .wkn b{font-family:Spectral,Georgia,"Times New Roman",serif;font-stretch:normal;letter-spacing:-.01em}
+.t-ed h1{font-weight:600;font-size:clamp(30px,4vw,42px)}
+.t-ed h2{font-weight:600}
+.t-ed #runc,.t-ed .tt{font-family:Inter,system-ui,sans-serif;font-stretch:normal}
+.t-ed header{background:var(--strip);color:var(--ink);border-bottom:1px solid var(--line);padding-bottom:clamp(18px,3vw,40px)}
+.t-ed header::after{display:none}
+.t-ed header .sub{color:var(--mut)}
+.t-ed #quick input{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+.t-ed #quick input::placeholder{color:var(--mut)}
+.t-ed header .btn{background:var(--acc);color:light-dark(#fff,#0e1016)}
+.t-ed .who{color:var(--mut)}.t-ed .who button{border-color:var(--line);color:var(--ink)}
+.t-ed .who .modebtn{background:var(--panel);border-color:var(--line);color:var(--ink)}
+.t-ed .who .modebtn::before{background:var(--line);box-shadow:none}
+.t-ed .who .modebtn[aria-pressed=true]::before{background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 20%,transparent)}
+.t-ed .themesel{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.t-ed .btn{font-weight:550;background:var(--panel);border-color:var(--line)}
+.t-ed .btn.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0e1016)}
+.t-ed .chip{background:var(--panel)}
+.t-ed .chip[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.t-ed .pn{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgb(16 24 40/.04)}
+.t-ed .q{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:14px;box-shadow:0 1px 2px rgb(16 24 40/.04)}
+.t-ed .q h2{font-size:20px;gap:10px}
+.t-ed .q h2 .qc{font-family:Inter,sans-serif;font-size:15px;font-weight:600;color:var(--mut);background:color-mix(in srgb,var(--c) 10%,var(--panel));border-radius:999px;padding:1px 10px}
+.t-ed .lamp,.t-ed .lamp.on{width:8px;height:8px;background:var(--c);box-shadow:none}
+.t-ed .lamp:not(.on){opacity:.35}
+.t-ed .q .hint{font-size:14px}
+.t-ed .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+.t-ed .card .ttl{font-size:16.5px;font-weight:500;line-height:1.35}
+.t-ed .meta{font-size:13.5px;color:var(--mut);gap:4px 12px}
+.t-ed .ck{border-width:1.8px}
+.t-ed .key{color:var(--q3);font-weight:600}
+.t-ed .late{color:var(--q1)}
+.t-ed .gl{color:var(--acc)}
+.t-ed .fc.profunda{color:var(--acc)}
+.t-ed .split{color:var(--mut);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--mut) 35%,transparent);padding-bottom:0}
+.t-ed .split:hover{color:var(--ink);border-bottom-color:var(--ink)}
+.t-ed a.ol,.t-ed .lnk{color:var(--acc);text-decoration:none;font-weight:500}
+.t-ed a.ol:hover,.t-ed .lnk:hover{text-decoration:underline}
+.t-ed ol.plan li{font-size:16px;padding:10px 0}
+.t-ed .note{color:var(--mut)}
+.t-ed .sheet{background:var(--panel);border-top:3px solid var(--acc)}
+.t-ed .banner{background:color-mix(in srgb,var(--acc) 6%,var(--panel));border-color:color-mix(in srgb,var(--acc) 25%,var(--line))}
+.t-ed #runbar{background:var(--ink);color:var(--panel);border:0;box-shadow:0 12px 30px rgb(16 24 40/.25)}
+.t-ed #runbar #rundone{background:var(--panel);color:var(--ink)}
+.t-ed #runbar button{border-color:color-mix(in srgb,var(--panel) 50%,transparent);color:var(--panel)}
+.t-ed #runc{color:var(--panel)}
+.t-ed .gn{font:500 13px Inter,sans-serif}.t-ed .gv{font:600 30px Spectral,Georgia,serif}.t-ed .gl2{font:500 10px Inter,sans-serif;letter-spacing:.06em}
+.t-ed .tb{background:var(--panel)}
+.t-ed .simplebox{background:var(--panel)}
+.t-ed .f input,.t-ed .f select,.t-ed .f textarea,.t-ed input.num,.t-ed .sel,.t-ed .feed input{background:var(--panel)}
+.who{flex-wrap:wrap;row-gap:8px}.who .modebtn{white-space:nowrap}
+@media(max-width:600px){#whoami{display:none}.themesel{max-width:150px}}
+.themesel{height:34px;border-radius:999px;border:1px solid #4a4a50;background:#151517;color:var(--ivory,#f1ede2);font-size:13px;font-weight:600;padding:0 10px}
+</style>
 </head>
 <body>
 <header class="band"><div class="wrap">
   <div><h1>Agenda de prioridades</h1><div class="sub" id="today"></div></div>
   <form id="quick" hidden><input id="qt" placeholder="Nueva actividad… (Enter para detallar)" aria-label="Nueva actividad"><button class="btn" type="submit">Añadir</button></form>
-  <div class="who" id="who" hidden><button type="button" class="modebtn" id="modebtn" aria-pressed="false">Modo simple</button><span id="whoami"></span><button type="button" id="logout">Salir</button></div>
+  <div class="who" id="who" hidden><button type="button" class="modebtn" id="modebtn" aria-pressed="false">Modo simple</button><select id="themesel" class="themesel" aria-label="Estilo visual"><option value="85">Estilo clásico 85</option><option value="ed">Estilo editorial</option></select><span id="whoami"></span><button type="button" id="logout">Salir</button></div>
 </div></header>
 
 <section id="login" hidden>
@@ -560,19 +628,19 @@ function drawGauge(used,avail){
   const pt=(r,d)=>[cx+r*Math.cos(rad(d)),cy+r*Math.sin(rad(d))];
   const arc=(r,d0,d1)=>{const [x0,y0]=pt(r,d0),[x1,y1]=pt(r,d1);return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${d1-d0>180?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
   let ticks='';for(let v=0;v<=max*2;v++){const d=ang(v/2),maj=v%2===0,[x0,y0]=pt(R0-2,d),[x1,y1]=pt(R0-(maj?14:8),d);
-    ticks+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#f1ede2" stroke-width="${maj?2.4:1.2}" stroke-linecap="round"/>`;
+    ticks+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" style="stroke:var(--g-tick)" stroke-width="${maj?2.4:1.2}" stroke-linecap="round"/>`;
     if(maj&&(max<=12||v%4===0)){const [tx,ty]=pt(R0-27,d);ticks+=`<text x="${tx.toFixed(1)}" y="${(ty+4.5).toFixed(1)}" text-anchor="middle" class="gn">${v/2}</text>`}}
-  const red=A<max?`<path d="${arc(R0-6,ang(A),a1)}" stroke="#d6262f" stroke-width="10" fill="none"/>`:'';
+  const red=A<max?`<path d="${arc(R0-6,ang(A),a1)}" style="stroke:var(--g-red)" stroke-width="10" fill="none"/>`:'';
   const nd=ang(H),[nx,ny]=pt(R0-12,nd),[bx,by]=pt(16,nd+180);
   const over=H>A+0.01,hs=String(Math.round(H*10)/10).replace('.',',');
-  g.innerHTML=`<defs><radialGradient id="gface" cx="50%" cy="42%" r="60%"><stop offset="0" stop-color="#1c1c1f"/><stop offset="1" stop-color="#050506"/></radialGradient><linearGradient id="gbez" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d6cf"/><stop offset=".5" stop-color="#6e6c68"/><stop offset="1" stop-color="#bdbab3"/></linearGradient></defs>
+  g.innerHTML=`<defs><radialGradient id="gface" cx="50%" cy="42%" r="60%"><stop offset="0" style="stop-color:var(--g-face1)"/><stop offset="1" style="stop-color:var(--g-face2)"/></radialGradient><linearGradient id="gbez" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--g-bez1)"/><stop offset=".5" style="stop-color:var(--g-bez2)"/><stop offset="1" style="stop-color:var(--g-bez3)"/></linearGradient></defs>
   <circle cx="${cx}" cy="${cy}" r="${R0+10}" fill="url(#gbez)"/><circle cx="${cx}" cy="${cy}" r="${R0+6}" fill="url(#gface)"/>
   ${red}${ticks}
   <text x="${cx}" y="${cy+34}" text-anchor="middle" class="gv${over?' over':''}">${hs}<tspan class="gu"> h</tspan></text>
   <text x="${cx}" y="${cy+52}" text-anchor="middle" class="gl2">de ${String(Math.round(A*10)/10).replace('.',',')} h libres</text>
   <text x="${cx}" y="${cy-30}" text-anchor="middle" class="gl2">HORAS × 1</text>
-  <line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#ff6a1a" stroke-width="3.2" stroke-linecap="round" class="needle"/>
-  <circle cx="${cx}" cy="${cy}" r="9" fill="#111" stroke="#55534f" stroke-width="2"/>`;
+  <line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" style="stroke:var(--g-needle)" stroke-width="3.2" stroke-linecap="round" class="needle"/>
+  <circle cx="${cx}" cy="${cy}" r="9" style="fill:var(--g-hub);stroke:var(--g-hubr)" stroke-width="2"/>`;
 }
 function drawPareto(P){
   const s=$('pfig'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
@@ -1027,6 +1095,12 @@ $('pj_go').onclick=async()=>{readSteps();const name=$('pj_n').value.trim(),due=$
   made.forEach(t=>{delete t._new;rows[t.id]={...t,owner:me}});render();
   toast(`Proyecto “${name}”: ${made.length} actividades creadas`,async()=>{made.forEach(t=>delete rows[t.id]);render();await sb.from('tasks').delete().in('id',made.map(t=>t.id))});
 };
+
+// ---------- estilo visual (por dispositivo)
+$('themesel').value=document.documentElement.classList.contains('t-ed')?'ed':'85';
+$('themesel').onchange=()=>{const ed=$('themesel').value==='ed';document.documentElement.classList.toggle('t-ed',ed);LS.set('ap_theme',ed?'ed':'85');
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=ed?(matchMedia('(prefers-color-scheme: dark)').matches?'#0e1016':'#ffffff'):'#0b0b0c';render()};
+if(document.documentElement.classList.contains('t-ed')){const m=document.querySelector('meta[name=theme-color]');if(m)m.content=matchMedia('(prefers-color-scheme: dark)').matches?'#0e1016':'#ffffff'}
 
 // ---------- modo simple (por dispositivo)
 function simpleMode(){const v=LS.get('ap_simple',null);return v==null?innerWidth<700:!!v}
