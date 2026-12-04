@@ -166,7 +166,7 @@ html.compact #quick{flex:1;min-width:0}
 html.compact #quick input{height:34px;font-size:14px}
 html.compact #quick .btn{height:34px;padding:0 12px}
 html.compact main.band{padding:8px 12px}
-html.compact #revbanner,html.compact #filters,html.compact #status,html.compact #sample{display:none!important}
+html.compact #revbanner,html.compact #filters,html.compact #status,html.compact #sample,html.compact #projbtn{display:none!important}
 html.compact .bar{margin-bottom:6px}
 html.compact .bar .btn{height:30px;font-size:13px;padding:0 10px}
 html.compact #srch{height:30px;font-size:13px}
@@ -420,7 +420,7 @@ summary{color:var(--ink)}
   <div class="banner" id="revbanner" hidden><span id="revtxt"></span><button class="btn pri" type="button" id="revgo">Hacer la revisión</button></div>
   <div class="bar">
     <div class="chips adv" id="filters"></div>
-    <div class="row" style="gap:12px"><input id="srch" type="search" placeholder="Buscar…" aria-label="Buscar actividades" autocomplete="off"><span id="status">Conectando…</span><button class="btn adv" type="button" id="projbtn" style="height:36px">Proyecto con plazo</button><button class="btn" type="button" id="revbtn" style="height:36px">Revisión semanal</button></div>
+    <div class="row" style="gap:12px"><input id="srch" type="search" placeholder="Buscar…" aria-label="Buscar actividades" autocomplete="off"><span id="status">Conectando…</span><button class="btn" type="button" id="cmpbtn" style="height:36px" hidden>Vista compacta</button><button class="btn adv" type="button" id="projbtn" style="height:36px">Proyecto con plazo</button><button class="btn" type="button" id="revbtn" style="height:36px">Revisión semanal</button></div>
   </div>
     <section id="srchres" hidden></section>
     <section class="mxsec">
@@ -602,7 +602,7 @@ summary{color:var(--ink)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 // versión de la app: si hay una más nueva en el servidor, ofrece actualizar
-const APP_VER='20261204-125103';
+const APP_VER='20261204-125731';
 async function checkVersion(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('index.html?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -1012,10 +1012,19 @@ $('srch').oninput=()=>renderSearch();
 $('srch').onkeydown=e=>{if(e.key==='Escape'){$('srch').value='';renderSearch()}};
 $('srchres').addEventListener('click',e=>{if(e.target.id==='srchx'){$('srch').value='';renderSearch()}});
 // vista compacta automática para ventanas pequeñas en el computador
-function applyCompact(){const W=innerWidth,H=innerHeight,on=W>=600&&W<=1200&&H<=760&&matchMedia('(pointer:fine)').matches;
+// ap_compact: 'auto' (según el tamaño de la ventana), 'on' (siempre) u 'off' (nunca); se guarda en cada dispositivo
+const cmpPref=()=>{try{return localStorage.getItem('ap_compact')||'auto'}catch(e){return'auto'}};
+function applyCompact(){const W=innerWidth,H=innerHeight,desk=matchMedia('(pointer:fine)').matches||W>=900;
+  const autoOn=desk&&W>=560&&((W<=1400&&H<=820)||H<=600),pref=cmpPref();
+  const on=pref==='on'?W>=480:pref==='off'?false:autoOn;
+  const b=$('cmpbtn');b.hidden=!desk;b.textContent=on?'Vista completa':'Vista compacta';b.title=pref==='auto'?'Se ajusta sola al tamaño de la ventana':'Fijada en este dispositivo. Mantén Opción y haz clic para volver a automático.';
   document.documentElement.classList.toggle('compact',on);
   if(on){const mx=$('mx');const top=mx.getBoundingClientRect().top+scrollY;document.documentElement.style.setProperty('--mxh',Math.max(240,H-top-8)+'px')}}
+$('cmpbtn').onclick=e=>{let v;if(e.altKey)v='auto';else v=document.documentElement.classList.contains('compact')?'off':'on';
+  try{v==='auto'?localStorage.removeItem('ap_compact'):localStorage.setItem('ap_compact',v)}catch(_){}
+  applyCompact();toast(v==='auto'?'Vista automática: se ajusta al tamaño de la ventana.':v==='on'?'Vista compacta fijada en este dispositivo.':'Vista completa fijada en este dispositivo.')};
 addEventListener('resize',()=>{clearTimeout(applyCompact.t);applyCompact.t=setTimeout(applyCompact,80)});
+applyCompact();
 // posponer con un toque
 let ppTask=null;
 function ppOptions(t){const now=new Date(),today=ymd(now),o=[];
