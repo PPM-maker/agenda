@@ -183,6 +183,14 @@ html.compact .card .meta{font-size:11px;margin-top:0;gap:2px 8px;flex-wrap:nowra
 html.compact .card .meta>*:not(:nth-child(-n+2)){display:none}
 html.compact .card .stl{display:none}
 html.compact .card .grip{display:none}
+.pushq{display:grid;gap:10px;margin-top:10px}
+.pqrow{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:start}
+.pql{font-size:13px;font-weight:600;padding-top:7px;display:flex;align-items:center;gap:7px}
+.pql::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.pqc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pqc .chip{height:30px;padding:0 10px;font-size:13px;color:inherit}
+.pqn{font-size:12px}
+@media (max-width:520px){.pqrow{grid-template-columns:1fr}.pql{padding-top:0}}
 </style>
 <style>
 header{padding-top:max(clamp(18px,3vw,40px),env(safe-area-inset-top))}
@@ -476,10 +484,17 @@ summary{color:var(--ink)}
       </div>
       <div class="pn">
         <h2>Avisos en este dispositivo</h2>
-        <div class="note">Notificaciones en el iPhone, iPad o Mac: antes de cada actividad con hora, y un aviso matinal con tu plan y tus seguimientos.</div>
+        <div class="note">Notificaciones en el iPhone, iPad o Mac: antes de tus actividades (con la anticipación que elijas para cada cuadrante), al empezar cada bloque del día y un aviso matinal con tu plan.</div>
         <p class="note" id="pushstate" style="margin:12px 0 8px;color:var(--ink)"></p>
         <div class="row" style="justify-content:flex-start"><button class="btn pri" type="button" id="pushon">Activar avisos</button><button class="btn" type="button" id="pushtest" hidden>Probar</button><button class="btn" type="button" id="pushoff" hidden>Desactivar aquí</button></div>
-        <div class="row" style="margin-top:12px"><label class="note" for="pushbefore">Avisarme antes de cada actividad con hora</label><select id="pushbefore" class="sel"><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hora</option></select></div>
+        <div id="pushcfg" hidden>
+          <div class="note" style="margin-top:16px;color:var(--ink);font-weight:600">Cuándo avisarte en este dispositivo</div>
+          <div class="note" style="margin-top:2px">Toca para elegir, por cuadrante. Cada dispositivo guarda lo suyo: por ejemplo, más avisos en el iPhone y solo los importantes en el Mac.</div>
+          <div id="pushq" class="pushq"></div>
+          <div class="row" style="justify-content:flex-start;gap:8px;margin-top:10px;flex-wrap:wrap"><span class="note" style="color:var(--ink)">Horario de avisos aquí:</span>
+            <select id="pqfrom" class="sel" aria-label="Desde"></select><span class="note">a</span><select id="pqto" class="sel" aria-label="Hasta"></select></div>
+          <div class="note" style="margin-top:6px">Las actividades sin hora reciben los avisos de 1 y 2 días a tu hora de la mañana. Al acercarse la fecha una tarea cambia de cuadrante (por ejemplo, de Planificar a Hacer ahora): recibe los avisos de ambos.</div>
+        </div>
         <div class="note" style="margin-top:6px">El aviso matinal llega a la misma hora que elegiste para el resumen por correo.</div>
         <details style="margin-top:12px"><summary class="note" style="cursor:pointer">Instalación, una sola vez: generar la clave del servidor (guía, paso 15)</summary>
           <p class="note">Genera una clave privada para tu servidor de avisos. Cópiala en Supabase como secreto <b>VAPID_PRIVATE_JWK</b> y no la compartas. Solo se hace una vez: si la regeneras, tendrás que volver a activar los avisos en cada dispositivo.</p>
@@ -602,7 +617,7 @@ summary{color:var(--ink)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 // versión de la app: si hay una más nueva en el servidor, ofrece actualizar
-const APP_VER='20261204-153618';
+const APP_VER='20261204-163202';
 async function checkVersion(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('index.html?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -1201,7 +1216,6 @@ const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+
 let swReg=null;
 async function pushState(){
   const st=$('pushstate'),on=$('pushon'),off=$('pushoff'),test=$('pushtest');
-  $('pushbefore').value=String((prefs&&prefs.push_before)||30);
   if(!('serviceWorker' in navigator)||!('PushManager' in window)){
     st.textContent=isIOS&&!standalone?'En el iPhone o iPad, primero agrega la app a la pantalla de inicio (Compartir › Agregar a pantalla de inicio) y ábrela desde ese ícono.':'Este navegador no admite avisos.';on.hidden=true;off.hidden=test.hidden=true;return}
   try{swReg=swReg||await navigator.serviceWorker.register('sw.js')}catch(e){st.textContent='No se pudo preparar los avisos en este dispositivo.';on.hidden=true;return}
@@ -1209,7 +1223,28 @@ async function pushState(){
   const perm=Notification.permission;
   if(perm==='denied'){st.textContent='Bloqueaste los avisos para esta app. Actívalos en Ajustes › Notificaciones.';on.hidden=true;off.hidden=test.hidden=true;return}
   st.textContent=sub?'Activados en este dispositivo.':'Desactivados en este dispositivo.';on.hidden=!!sub;off.hidden=test.hidden=!sub;
+  $('pushcfg').hidden=!sub;if(sub)loadLeads(sub.endpoint);
 }
+// anticipación por cuadrante y horario de avisos, guardados en este dispositivo (push_subs.leads)
+const LEADS=[[15,'15 min'],[30,'30 min'],[60,'1 h'],[120,'2 h'],[720,'12 h'],[1440,'1 día'],[2880,'2 días']];
+const LEADS_DEF={q:{1:[15,60],2:[1440],3:[15],4:[]},desde:null,hasta:null};
+let myLeads=null,myEndpoint=null;
+async function loadLeads(ep){myEndpoint=ep;
+  try{const {data}=await sb.from('push_subs').select('leads').eq('endpoint',ep).maybeSingle();
+    myLeads=data&&data.leads&&data.leads.q?data.leads:(()=>{const b=+((prefs&&prefs.push_before)||30);return{q:{1:[b,...(b<60?[60]:[])],2:[1440],3:[b],4:[]},desde:null,hasta:null}})()}
+  catch(e){myLeads=JSON.parse(JSON.stringify(LEADS_DEF))}
+  drawLeads()}
+function drawLeads(){if(!myLeads)return;
+  $('pushq').innerHTML=[1,2,3,4].map(q=>{const on=(myLeads.q[q]||[]).map(Number);
+    return `<div class="pqrow"><span class="pql" style="--c:var(${QN[q][2]})">${QN[q][0]}</span><span class="pqc">${LEADS.map(([m,l])=>`<button type="button" class="chip" data-lq="${q}" data-lm="${m}" aria-pressed="${on.includes(m)}">${l}</button>`).join('')}${on.length?'':'<span class="note pqn">sin avisos</span>'}</span></div>`}).join('');
+  const hs=['<option value="">Todo el día</option>'].concat([...Array(24).keys()].map(h=>`<option value="${h}">${String(h).padStart(2,'0')}:00</option>`)).join('');
+  $('pqfrom').innerHTML=hs;$('pqto').innerHTML=hs.replace('Todo el día','—');
+  $('pqfrom').value=myLeads.desde==null?'':String(myLeads.desde);$('pqto').value=myLeads.hasta==null?'':String(myLeads.hasta);$('pqto').disabled=$('pqfrom').value===''}
+async function saveLeads(){if(!myEndpoint)return;const {error}=await sb.from('push_subs').update({leads:myLeads}).eq('endpoint',myEndpoint);
+  if(error)toast(/leads/.test(error.message||'')?'Falta un paso en Supabase: ejecuta 9-avisos-por-dispositivo.sql (guía).':'No se pudo guardar: '+error.message)}
+$('pushq').onclick=e=>{const b=e.target.closest('[data-lq]');if(!b||!myLeads)return;const q=b.dataset.lq,m=+b.dataset.lm,arr=(myLeads.q[q]||[]).map(Number);
+  myLeads.q[q]=arr.includes(m)?arr.filter(x=>x!==m):[...arr,m].sort((a,b)=>a-b);drawLeads();saveLeads()};
+$('pqfrom').onchange=$('pqto').onchange=()=>{const f=$('pqfrom').value,t=$('pqto').value;myLeads.desde=f===''?null:+f;myLeads.hasta=f===''?null:(t===''?(+f+14)%24:+t);drawLeads();saveLeads()};
 $('pushon').onclick=async()=>{
   const st=$('pushstate');st.textContent='Activando…';
   try{
@@ -1219,7 +1254,8 @@ $('pushon').onclick=async()=>{
     swReg=swReg||await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
     const sub=await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(publicKey)});
     const j=sub.toJSON();
-    const {error}=await sb.from('push_subs').upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,device:(isIOS?'iPhone/iPad':navigator.platform||'')+(standalone?' · app':'')});
+    const {data:prev}=await sb.from('push_subs').select('leads').eq('endpoint',j.endpoint).maybeSingle().then(r=>r,()=>({data:null}));
+    const {error}=await sb.from('push_subs').upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,...(prev&&prev.leads?{}:{leads:LEADS_DEF}),device:(isIOS?'iPhone/iPad':navigator.platform||'')+(standalone?' · app':'')});
     if(error)throw error;
     await savePrefs({push:true});pushState();toast('Avisos activados en este dispositivo.');
   }catch(e){st.textContent='No se pudo activar: '+String(e.message||e).slice(0,160)}
@@ -1228,7 +1264,6 @@ $('pushoff').onclick=async()=>{const sub=swReg&&await swReg.pushManager.getSubsc
 $('pushtest').onclick=async()=>{$('pushstate').textContent='Enviando un aviso de prueba…';
   try{const {data,error}=await sb.functions.invoke('avisos',{body:{prueba:true}});if(error)throw error;$('pushstate').textContent=data&&data.sent?`Enviado a ${data.sent} dispositivo${data.sent>1?'s':''}. Debería aparecer en unos segundos.`:'No hay dispositivos activos.'}
   catch(e){$('pushstate').textContent='No se pudo enviar el aviso de prueba. ¿Instalaste la función "avisos"?'}};
-$('pushbefore').onchange=()=>savePrefs({push_before:+$('pushbefore').value});
 
 $('vapgen').onclick=async()=>{try{const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);const j=await crypto.subtle.exportKey('jwk',k.privateKey);
   $('vapout').value=JSON.stringify({kty:j.kty,crv:j.crv,x:j.x,y:j.y,d:j.d});$('vapout').hidden=false;$('vapcopy').hidden=false}catch(e){toast('Este navegador no pudo generar la clave.')}};
