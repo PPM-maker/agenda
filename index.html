@@ -412,9 +412,9 @@ summary{color:var(--ink)}
 </div></section>
 
 <section class="band adv"><div class="wrap pareto" style="padding-top:28px">
-  <div><h3 id="ptitle">Pareto: dónde rinde tu tiempo</h3><p class="note">Barras: impacto de cada actividad pendiente, de mayor a menor (el número coincide con la lista). Línea: impacto acumulado. En azul, las pocas vitales: el grupo más pequeño de actividades importantes que suma al menos el 80% del total (línea roja).</p><div class="fig"><svg id="pfig" role="img" aria-label="Gráfico de Pareto del impacto"></svg></div>
+  <div><h3 id="ptitle">Pareto: dónde rinde tu tiempo</h3><p class="note">Barras: impacto de cada actividad pendiente, de mayor a menor (el número coincide con la lista). Línea: impacto acumulado. En azul, las de alto impacto: el grupo más pequeño de actividades importantes que suma al menos el 80% del total (línea roja).</p><div class="fig"><svg id="pfig" role="img" aria-label="Gráfico de Pareto del impacto"></svg></div>
   <details class="note" style="margin-top:10px"><summary style="cursor:pointer">¿Cómo se calcula el impacto?</summary><p>Cada actividad recibe un impacto según su importancia, en una escala que se duplica por nivel: 5 = 16, 4 = 8, 3 = 4, 2 = 2, 1 = 1. Si está vinculada a un objetivo clave, ese valor se multiplica por 2 (objetivo de prioridad alta) o por 1,5 (media). Por ejemplo, una actividad de importancia 4 de un objetivo alto vale 16, lo mismo que una crítica sin objetivo. Se ordenan de mayor a menor impacto y se suman hasta superar el 80% del total. El sistema no fuerza un 20/80: muestra la concentración real de tus pendientes. Si casi todo tiene la misma importancia, el grupo vital será grande; distinguir bien entre 3, 4 y 5 es lo que hace útil la recomendación.</p></details></div>
-  <div><h3>Pocas vitales: hazlas primero</h3><p class="note" id="pnote"></p><ol class="plan" id="vital"></ol>
+  <div><h3>Alto impacto: hazlas primero</h3><p class="note" id="pnote"></p><ol class="plan" id="vital"></ol>
   <h3 style="font-size:20px;margin-top:28px">Impacto pendiente por objetivo</h3><div id="gimp"></div></div>
 </div></section>
 
@@ -453,7 +453,7 @@ summary{color:var(--ink)}
       </div>
       <div class="pn">
         <h2>Resumen diario por correo</h2>
-        <div class="note">Cada mañana: vencidas, plan del día, pocas vitales y lo que viene. Tu red de seguridad para no olvidar nada.</div>
+        <div class="note">Cada mañana: vencidas, plan del día, alto impacto y lo que viene. Tu red de seguridad para no olvidar nada.</div>
         <label class="inl" style="margin:12px 0 8px"><input type="checkbox" id="dg"> Enviarme el resumen cada día</label>
         <div class="row"><label class="note" for="dh">Hora de envío</label><select id="dh" class="sel"><option value="5">05:00</option><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option></select></div>
         <div class="row" style="margin-top:10px"><span class="note" id="dnote"></span><button class="btn" type="button" id="dtest">Enviarme uno ahora</button></div>
@@ -565,7 +565,7 @@ summary{color:var(--ink)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 // versión de la app: si hay una más nueva en el servidor, ofrece actualizar
-const APP_VER='20261204-103619';
+const APP_VER='20261204-104905';
 async function checkVersion(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('index.html?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -627,7 +627,7 @@ const todayS=()=>ymd(new Date());
 const focusOf=t=>t.focus||((+t.eff||1)>=1.5?'profunda':(+t.eff||1)<=.5?'liviana':'normal');
 const FOC={profunda:'Concentración',liviana:'Liviana',normal:''};
 const dueFollow=t=>t.deleg&&t.follow&&t.follow<=todayS();
-// plan del día: vencidas → seguimientos → pocas vitales → resto de "Hacer ahora" → "Planificar"
+// plan del día: vencidas → seguimientos → alto impacto → resto de "Hacer ahora" → "Planificar"
 function computePlan(mine,waiting,P,availMin){
   function k(t){const q=quad(t),d=daysLeft(t);if(q===1&&d!=null&&d<=0)return 0;if(P.vital.has(t.id))return 1;if(q===1)return 2;if(q===2)return 3;if(q===3)return 4;return 9}
   const order=[...mine].sort((a,b)=>k(a)-k(b)||(urgent(b)?1:0)-(urgent(a)?1:0)||val(b)-val(a)||(daysLeft(a)??999)-(daysLeft(b)??999));
@@ -674,7 +674,7 @@ const linkOf=t=>{const m=/https?:\/\/[^\s<>"']+/.exec(t.notes||'');return m?m[0]
 function card(t,vital){
   const q=quad(t),d=daysLeft(t);
   const who=t.vis==='compartida'?(isMine(t)?(t.shared.length?' · con '+t.shared.length:''):' · te la compartieron'):'';
-  return `<div class="card" data-id="${esc(t.id)}" style="--c:var(${QN[q][2]})">${t.done?'':`<span class="grip" data-grip="${esc(t.id)}" aria-hidden="true"></span>`}<button class="ck${t.done?' on':''}" data-done="${esc(t.id)}" aria-label="Marcar como hecha"></button><div style="flex:1"><button class="ttl" data-edit="${esc(t.id)}">${esc(t.title)}</button><div class="meta">${t.due?`<span class="${d<0?'late':''}">${esc(dueLabel(t))}</span>`:''}<span>${hfmt(t.eff)}</span><span class="${t.vis==='privada'?'adv':''}">${VIS[t.vis]}${esc(who)}</span>${goalOf(t)?`<span class="gl adv">${esc(goalOf(t).name)}</span>`:''}${t.area?`<span class="adv">${esc(t.area)}</span>`:''}${t.quad?'<span class="adv">Fijada aquí</span>':''}${!t.done&&FOC[focusOf(t)]?`<span class="fc adv ${focusOf(t)}${t.focus?'':' auto'}">${FOC[focusOf(t)]}</span>`:''}${t.rec?`<span>Se repite ${RECN[t.rec]||''}</span>`:''}${t.inbox&&!t.done?'<span class="rev">Por revisar</span>':''}${!t.done&&+t.eff>4?`<button class="split" data-split="${esc(t.id)}" type="button">Conviene dividir</button>`:''}${!t.done&&q>=3&&canEdit(t)?`<button class="split" data-deleg="${esc(t.id)}" type="button">Delegar</button>`:''}${t.spent?`<span class="adv">${hfmt(t.spent)} dedicadas</span>`:''}${!t.done&&canEdit(t)?runBtn(t,true):''}${!t.done&&canEdit(t)?`<button class="split pp" data-pp="${esc(t.id)}" type="button">Posponer</button>`:''}${stepsBtn(t)}${linkOf(t)?`<a class="split lnk" href="${esc(linkOf(t))}" target="_blank" rel="noopener">Abrir enlace</a>`:''}${vital&&vital.has(t.id)?'<span class="key">★ Pocas vitales</span>':''}</div>${stepsHtml(t)}</div></div>`;
+  return `<div class="card" data-id="${esc(t.id)}" style="--c:var(${QN[q][2]})">${t.done?'':`<span class="grip" data-grip="${esc(t.id)}" aria-hidden="true"></span>`}<button class="ck${t.done?' on':''}" data-done="${esc(t.id)}" aria-label="Marcar como hecha"></button><div style="flex:1"><button class="ttl" data-edit="${esc(t.id)}">${esc(t.title)}</button><div class="meta">${t.due?`<span class="${d<0?'late':''}">${esc(dueLabel(t))}</span>`:''}<span>${hfmt(t.eff)}</span><span class="${t.vis==='privada'?'adv':''}">${VIS[t.vis]}${esc(who)}</span>${goalOf(t)?`<span class="gl adv">${esc(goalOf(t).name)}</span>`:''}${t.area?`<span class="adv">${esc(t.area)}</span>`:''}${t.quad?'<span class="adv">Fijada aquí</span>':''}${!t.done&&FOC[focusOf(t)]?`<span class="fc adv ${focusOf(t)}${t.focus?'':' auto'}">${FOC[focusOf(t)]}</span>`:''}${t.rec?`<span>Se repite ${RECN[t.rec]||''}</span>`:''}${t.inbox&&!t.done?'<span class="rev">Por revisar</span>':''}${!t.done&&+t.eff>4?`<button class="split" data-split="${esc(t.id)}" type="button">Conviene dividir</button>`:''}${!t.done&&q>=3&&canEdit(t)?`<button class="split" data-deleg="${esc(t.id)}" type="button">Delegar</button>`:''}${t.spent?`<span class="adv">${hfmt(t.spent)} dedicadas</span>`:''}${!t.done&&canEdit(t)?runBtn(t,true):''}${!t.done&&canEdit(t)?`<button class="split pp" data-pp="${esc(t.id)}" type="button">Posponer</button>`:''}${stepsBtn(t)}${linkOf(t)?`<a class="split lnk" href="${esc(linkOf(t))}" target="_blank" rel="noopener">Abrir enlace</a>`:''}${vital&&vital.has(t.id)?'<span class="key">★ Alto impacto</span>':''}</div>${stepsHtml(t)}</div></div>`;
 }
 
 function render(){
@@ -1093,10 +1093,10 @@ function weekHTML(){
   const gl=Object.values(goals).map(g=>({n:g.name,h:d.filter(t=>t.goal===g.id).reduce((a,t)=>a+hrs(t),0)})).filter(x=>x.h>0).sort((a,b)=>b.h-a.h);
   const q2=byQ[1].h/tot;
   const acc=measured.length?measured.reduce((a,t)=>a+t.spent,0)/measured.reduce((a,t)=>a+(+t.eff||1),0):null;
-  return `<div class="wk"><div class="wkn"><b>${d.length}</b><span>completadas</span></div><div class="wkn"><b>${hfmt(tot)}</b><span>dedicadas${measured.length<d.length?' (en parte estimadas)':''}</span></div><div class="wkn"><b>${vit}</b><span>pocas vitales</span></div><div class="wkn"><b>${created}</b><span>nuevas anotadas</span></div></div>
+  return `<div class="wk"><div class="wkn"><b>${d.length}</b><span>completadas</span></div><div class="wkn"><b>${hfmt(tot)}</b><span>dedicadas${measured.length<d.length?' (en parte estimadas)':''}</span></div><div class="wkn"><b>${vit}</b><span>de alto impacto</span></div><div class="wkn"><b>${created}</b><span>nuevas anotadas</span></div></div>
   <div class="stack4">${byQ.filter(x=>x.h>0).map(x=>`<i style="width:${(x.h/tot*100).toFixed(1)}%;background:var(${QN[x.q][2]})" title="${QN[x.q][0]}"></i>`).join('')}</div>
   <div class="leg">${byQ.map(x=>`<span><i style="background:var(${QN[x.q][2]})"></i>${QN[x.q][0]} ${pc(x.h/tot)}%</span>`).join('')}</div>
-  <p style="margin:12px 0 0">${q2>=.4?`El ${pc(q2)}% de tu tiempo fue a <b>Planificar</b>: lo importante antes de que se vuelva urgente. Muy bien.`:`Solo el ${pc(q2)}% de tu tiempo fue a <b>Planificar</b> (lo importante no urgente). El método busca que esa parte crezca: reserva un bloque fijo para una de tus pocas vitales.`}${created>d.length?` Anotaste más de lo que completaste (${created} frente a ${d.length}): revisa qué puedes delegar o eliminar.`:''}</p>
+  <p style="margin:12px 0 0">${q2>=.4?`El ${pc(q2)}% de tu tiempo fue a <b>Planificar</b>: lo importante antes de que se vuelva urgente. Muy bien.`:`Solo el ${pc(q2)}% de tu tiempo fue a <b>Planificar</b> (lo importante no urgente). El método busca que esa parte crezca: reserva un bloque fijo para una de tus tareas de alto impacto.`}${created>d.length?` Anotaste más de lo que completaste (${created} frente a ${d.length}): revisa qué puedes delegar o eliminar.`:''}</p>
   ${gl.length?`<p class="note" style="margin:10px 0 0">Por objetivo: ${gl.map(x=>esc(x.n)+' '+hfmt(x.h)).join(' · ')}</p>`:''}
   ${acc?`<p class="note" style="margin:6px 0 0">En las ${measured.length} actividades que mediste con el temporizador tardaste ${String(Math.round(acc*10)/10).replace('.',',')}× lo estimado.</p>`:''}`;
 }
@@ -1233,7 +1233,7 @@ function planDay(){
 function drawTL(saved){
   const P=LAST.P,olBase=settings.olk==='personal'?'https://outlook.live.com':'https://outlook.office.com';
   const olLink=b=>{const d=todayS(),q=new URLSearchParams({path:'/calendar/action/compose',rru:'addevent',subject:b.title,startdt:d+'T'+toHM(b.s)+':00',enddt:d+'T'+toHM(b.e)+':00',body:'[Agenda de prioridades · bloque de trabajo]'});return olBase+'/calendar/0/deeplink/compose?'+q}
-  $('tl').innerHTML=dayBlocks.length?dayBlocks.map(b=>`<div class="tb ${b.kind}${b.fo==='profunda'?' deep':''}"><span class="tt">${toHM(b.s)}<br><span class="note">${toHM(b.e)}</span></span><div><b>${esc(b.title)}</b><div class="note">${b.kind==='busy'?'Reunión o compromiso':b.kind==='fixed'?'Hora fija':b.kind==='follow'?'Seguimiento de algo delegado':(b.fo==='profunda'?'Concentración · ':b.fo==='liviana'?'Liviana · ':'')+(P&&P.vital.has(b.task)?'★ Pocas vitales · ':'')+hfmt((b.e-b.s)/60)}</div></div>${b.kind!=='busy'&&b.kind!=='fixed'?`<a class="ol" href="${esc(olLink(b))}" target="_blank" rel="noopener">A Outlook</a>`:''}</div>`).join('')
+  $('tl').innerHTML=dayBlocks.length?dayBlocks.map(b=>`<div class="tb ${b.kind}${b.fo==='profunda'?' deep':''}"><span class="tt">${toHM(b.s)}<br><span class="note">${toHM(b.e)}</span></span><div><b>${esc(b.title)}</b><div class="note">${b.kind==='busy'?'Reunión o compromiso':b.kind==='fixed'?'Hora fija':b.kind==='follow'?'Seguimiento de algo delegado':(b.fo==='profunda'?'Concentración · ':b.fo==='liviana'?'Liviana · ':'')+(P&&P.vital.has(b.task)?'★ Alto impacto · ':'')+hfmt((b.e-b.s)/60)}</div></div>${b.kind!=='busy'&&b.kind!=='fixed'?`<a class="ol" href="${esc(olLink(b))}" target="_blank" rel="noopener">A Outlook</a>`:''}</div>`).join('')
     +((dayBlocks.left||[]).length?`<p class="note" style="margin-top:10px">No alcanzó el tiempo para: ${dayBlocks.left.map(x=>esc(x.title)+' ('+hfmt(x.rem/60)+')').join(', ')}.</p>`:'')
     :'<p class="note">No hay nada que organizar: sin pendientes para hoy o sin horas libres.</p>';
   const n=dayBlocks.filter(b=>b.kind==='task'||b.kind==='follow').length;
