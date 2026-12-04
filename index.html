@@ -123,10 +123,12 @@ h3{font-size:clamp(22px,3vw,30px);line-height:1.1;letter-spacing:-.02em;margin:0
 #ppmenu button{text-align:left;background:none;border:0;color:inherit;font:inherit;font-size:15px;padding:10px;border-radius:8px;cursor:pointer}
 #ppmenu button:hover,#ppmenu button:focus-visible{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .split.pp{color:var(--mut)}
-#updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));z-index:40;display:flex;gap:10px;align-items:center;padding:10px 12px 10px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:94vw}
+#updbar{position:fixed;left:12px;right:12px;margin:0 auto;max-width:520px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:40;display:flex;gap:8px;align-items:center;padding:10px 10px 10px 16px;border-radius:16px;background:var(--ink);color:var(--bg);font-size:15px;line-height:1.3;box-shadow:0 10px 30px rgba(0,0,0,.28)}
 #updbar[hidden]{display:none}
-#updbar button{height:34px;border-radius:17px;border:0;padding:0 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--bg);color:var(--ink)}
+#updbar span{flex:1;min-width:0}
+#updbar button{flex:none;white-space:nowrap;height:38px;border-radius:19px;border:0;padding:0 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--bg);color:var(--ink);-webkit-appearance:none;appearance:none}
 #updbar #updno{background:none;color:inherit;font-weight:400;opacity:.8;padding:0 6px}
+@media (max-width:380px){#updbar #updno{display:none}}
 #srch{height:36px;width:min(240px,46vw);border:1px solid var(--line);border-radius:18px;padding:0 14px;background:var(--panel,#fff);color:var(--ink);font-size:15px}
 #srchres{margin:0 0 22px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel,#fff);color:var(--ink)}
 #srchres .srh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
@@ -574,7 +576,7 @@ summary{color:var(--ink)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 // versión de la app: si hay una más nueva en el servidor, ofrece actualizar
-const APP_VER='20261204-120903';
+const APP_VER='20261204-122237';
 async function checkVersion(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('index.html?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;
