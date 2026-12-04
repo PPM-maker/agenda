@@ -157,6 +157,32 @@ h3{font-size:clamp(22px,3vw,30px);line-height:1.1;letter-spacing:-.02em;margin:0
 #qprev .qeffs .chip{height:32px;padding:0 10px;font-size:13px;color:inherit;background:none;border:1px solid currentColor;border-radius:16px;cursor:pointer}
 .dchips.ech{margin:-4px 0 12px}
 #f_e.need{outline:2px solid var(--q1);outline-offset:1px}
+/* Vista compacta: ventana pequeña en el computador (p. ej. un cuarto de pantalla). La matriz completa cabe en la ventana. */
+html.compact header.band{padding:8px 12px}
+html.compact header .wrap{flex-wrap:nowrap;gap:10px}
+html.compact header h1{font-size:16px;white-space:nowrap}
+html.compact header .sub,html.compact #who{display:none}
+html.compact #quick{flex:1;min-width:0}
+html.compact #quick input{height:34px;font-size:14px}
+html.compact #quick .btn{height:34px;padding:0 12px}
+html.compact main.band{padding:8px 12px}
+html.compact #revbanner,html.compact #filters,html.compact #status,html.compact #sample{display:none!important}
+html.compact .bar{margin-bottom:6px}
+html.compact .bar .btn{height:30px;font-size:13px;padding:0 10px}
+html.compact #srch{height:30px;font-size:13px}
+html.compact .mx{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) minmax(0,1fr)!important;height:var(--mxh,70vh);gap:6px}
+html.compact .mx .ax,html.compact .mx .ay,html.compact .mx>div:first-child:empty{display:none}
+html.compact .q{min-height:0!important;overflow-y:auto;padding:6px 8px 8px;border-radius:10px;overscroll-behavior:contain}
+html.compact .q h2{font-size:13px;margin:0;position:sticky;top:-6px;background:inherit;padding:2px 0 4px;z-index:1}
+html.compact .q .hint,html.compact .q .empty{display:none}
+html.compact .card{margin-top:4px;padding:4px 6px;gap:6px;align-items:center;border-radius:7px}
+html.compact .card .ck{width:16px;height:16px;flex:none}
+html.compact .card .ttl{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+html.compact .card>div{min-width:0}
+html.compact .card .meta{font-size:11px;margin-top:0;gap:2px 8px;flex-wrap:nowrap;overflow:hidden}
+html.compact .card .meta>*:not(:nth-child(-n+2)){display:none}
+html.compact .card .stl{display:none}
+html.compact .card .grip{display:none}
 </style>
 <style>
 header{padding-top:max(clamp(18px,3vw,40px),env(safe-area-inset-top))}
@@ -576,7 +602,7 @@ summary{color:var(--ink)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 // versión de la app: si hay una más nueva en el servidor, ofrece actualizar
-const APP_VER='20261204-122237';
+const APP_VER='20261204-125103';
 async function checkVersion(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('index.html?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -689,7 +715,7 @@ function card(t,vital){
 }
 
 function render(){
-  const all=tasks();computeHist(all);renderSearch(all);
+  const all=tasks();computeHist(all);renderSearch(all);requestAnimationFrame(applyCompact);
   const pendAll=all.filter(t=>!t.done),waiting=pendAll.filter(t=>t.deleg),pend=pendAll.filter(t=>!t.deleg),shown=pend.filter(t=>filter==='todas'||t.vis===filter);
   const P=pareto(pend);LAST={pend,waiting,P};
   $('filters').innerHTML=[['todas','Todas'],['privada','Privadas'],['compartida','Compartidas'],['publica','Públicas']].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${filter===k}">${l} · ${k==='todas'?pend.length:pend.filter(t=>t.vis===k).length}</button>`).join('');
@@ -985,6 +1011,11 @@ function renderSearch(all){const box=$('srchres'),q=fold($('srch').value).trim()
 $('srch').oninput=()=>renderSearch();
 $('srch').onkeydown=e=>{if(e.key==='Escape'){$('srch').value='';renderSearch()}};
 $('srchres').addEventListener('click',e=>{if(e.target.id==='srchx'){$('srch').value='';renderSearch()}});
+// vista compacta automática para ventanas pequeñas en el computador
+function applyCompact(){const W=innerWidth,H=innerHeight,on=W>=600&&W<=1200&&H<=760&&matchMedia('(pointer:fine)').matches;
+  document.documentElement.classList.toggle('compact',on);
+  if(on){const mx=$('mx');const top=mx.getBoundingClientRect().top+scrollY;document.documentElement.style.setProperty('--mxh',Math.max(240,H-top-8)+'px')}}
+addEventListener('resize',()=>{clearTimeout(applyCompact.t);applyCompact.t=setTimeout(applyCompact,80)});
 // posponer con un toque
 let ppTask=null;
 function ppOptions(t){const now=new Date(),today=ymd(now),o=[];
