@@ -147,6 +147,12 @@ h3{font-size:clamp(22px,3vw,30px);line-height:1.1;letter-spacing:-.02em;margin:0
 .stck.on .bx{background:var(--ink);border-color:var(--ink)}
 .stck.on .bx::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .stck.on span:last-child{text-decoration:line-through;opacity:.6}
+#qprev.ask{flex-wrap:wrap}
+#qprev.ask>span{flex:1 1 100%}
+#qprev .qeffs{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+#qprev .qeffs .chip{height:32px;padding:0 10px;font-size:13px;color:inherit;background:none;border:1px solid currentColor;border-radius:16px;cursor:pointer}
+.dchips.ech{margin:-4px 0 12px}
+#f_e.need{outline:2px solid var(--q1);outline-offset:1px}
 </style>
 <style>
 header{padding-top:max(clamp(18px,3vw,40px),env(safe-area-inset-top))}
@@ -502,8 +508,9 @@ summary{color:var(--ink)}
   </div>
   <div class="g2">
     <div class="f"><label for="f_i">Importancia (impacto)</label><select id="f_i"><option value="5">5 · Crítica</option><option value="4">4 · Alta</option><option value="3">3 · Media</option><option value="2">2 · Baja</option><option value="1">1 · Mínima</option></select></div>
-    <div class="f"><label for="f_e">Esfuerzo (horas)</label><input id="f_e" type="number" min="0.25" step="0.25" value="1"></div>
+    <div class="f"><label for="f_e">Tiempo a dedicar (horas)</label><input id="f_e" type="number" min="0.25" step="0.25" value="1" inputmode="decimal" placeholder="¿Cuánto?"></div>
   </div>
+  <div class="dchips ech" id="echips" aria-label="Tiempo a dedicar"></div>
   <div class="note" id="effhint" style="margin:-6px 0 12px"></div>
   <div id="bighint" class="hintbox" hidden>Esta actividad es grande (más de 4 h). Las tareas grandes suelen postergarse: dividirla en pasos concretos ayuda a empezar. <button class="btn" type="button" id="splitopen" style="height:36px;margin-top:6px">Dividir en partes</button></div>
   <div id="splitbox" class="hintbox" hidden><label for="f_parts" style="font-weight:500">Escribe una parte por línea</label><textarea id="f_parts" rows="4" placeholder="Revisar bibliografía&#10;Escribir borrador&#10;Corregir y enviar"></textarea><div class="note">El esfuerzo se reparte en partes iguales; cada parte conserva la fecha, importancia, objetivo y visibilidad. La actividad original se reemplaza.</div><button class="btn pri" type="button" id="splitgo" style="margin-top:8px">Crear partes</button></div>
@@ -565,7 +572,7 @@ summary{color:var(--ink)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 // versión de la app: si hay una más nueva en el servidor, ofrece actualizar
-const APP_VER='20261204-104905';
+const APP_VER='20261204-105743';
 async function checkVersion(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('index.html?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -851,9 +858,9 @@ $('dtest').onclick=async()=>{$('dnote').textContent='Enviando…';
 
 // formulario
 function openForm(t,preset,split,focus){
-  editing=t||null;const x=t||{title:$('qt').value.trim(),imp:3,eff:1,vis:'privada',shared:[],...(preset||{})};
+  editing=t||null;const x=t||{title:$('qt').value.trim(),imp:3,eff:'',vis:'privada',shared:[],...(preset||{})};
   $('ftitle').textContent=t?'Editar actividad':'Nueva actividad';
-  $('f_t').value=x.title||'';$('f_d').value=x.due||'';$('f_h').value=(x.time||'').slice(0,5);$('f_hh').value=$('f_h').value;$('f_when').value='';whenRefresh();$('f_i').value=x.imp||3;$('f_e').value=x.eff||1;$('f_v').value=x.vis;$('f_a').value=x.area||'';$('f_w').value=(x.shared||[]).join(', ');$('f_u').checked=!!x.urg;$('f_q').value=x.quad||'';
+  $('f_t').value=x.title||'';$('f_d').value=x.due||'';$('f_h').value=(x.time||'').slice(0,5);$('f_hh').value=$('f_h').value;$('f_when').value='';whenRefresh();$('f_i').value=x.imp||3;$('f_e').value=t?(x.eff||1):(x.eff||'');effChips();$('f_v').value=x.vis;$('f_a').value=x.area||'';$('f_w').value=(x.shared||[]).join(', ');$('f_u').checked=!!x.urg;$('f_q').value=x.quad||'';
   $('f_g').innerHTML='<option value="">Sin objetivo</option>'+Object.values(goals).map(g=>`<option value="${esc(g.id)}">${esc(g.name)} (${GN[g.prio]})</option>`).join('')+(x.goal&&!goals[x.goal]?'<option value="'+esc(x.goal)+'">Objetivo de otra persona</option>':'');$('f_g').value=x.goal||'';{const sp=splitNotes(x.notes);$('f_n').value=sp.text;formSteps=sp.steps;drawFSteps();}$('f_r').value=x.rec||'';$('f_fo').value=x.focus||'';$('f_dl').value=x.deleg||'';$('f_fu').value=x.follow||'';effHint();$('f_parts').value='';$('splitbox').hidden=!split;bigHint();
   const advSet=!!(x.vis&&x.vis!=='privada'||x.goal||x.area||x.quad||x.focus||x.rec||x.deleg||x.urg);
   $('fmore').open=!simpleMode()||advSet||focus==='f_dl';
@@ -870,7 +877,10 @@ function effHint(){const a=$('f_a').value.trim(),h=HIST.n>=5?(HIST.area[a]||null
   $('effhint').textContent=HIST.n>=5&&Math.abs(f-1)>.1?`${h?'En “'+a+'”':'En general'} sueles tardar ${String(Math.round(f*10)/10).replace('.',',')}× lo que estimas (${h?h.n:HIST.n} actividades medidas).`:''}
 $('f_a').oninput=effHint;
 function bigHint(){$('bighint').hidden=!(+$('f_e').value>4)||!$('splitbox').hidden}
-$('f_e').oninput=bigHint;
+const EFFS=[[.25,'15 min'],[.5,'30 min'],[.75,'45 min'],[1,'1 h'],[1.5,'1 h 30'],[2,'2 h'],[3,'3 h'],[4,'4 h']];
+function effChips(){const v=+$('f_e').value;$('echips').innerHTML=EFFS.map(([h,l])=>`<button type="button" class="chip" data-ev="${h}" aria-pressed="${v===h}">${l}</button>`).join('')}
+$('echips').onclick=e=>{const b=e.target.closest('[data-ev]');if(!b)return;$('f_e').value=b.dataset.ev;$('f_e').classList.remove('need');effChips();bigHint();$('f_e').dispatchEvent(new Event('change'))};
+$('f_e').oninput=()=>{$('f_e').classList.remove('need');effChips();bigHint()};
 $('splitopen').onclick=()=>{$('splitbox').hidden=false;bigHint();$('f_parts').focus()};
 $('splitgo').onclick=async()=>{
   const parts=$('f_parts').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,20);
@@ -939,6 +949,7 @@ $('f_d').onchange=whenRefresh;
 $('dchips').onclick=e=>{const b=e.target.closest('[data-dv]');if(!b)return;$('f_d').value=b.dataset.dv;if(!b.dataset.dv){$('f_h').value='';$('f_hh').value=''}$('f_when').value='';whenRefresh()};
 $('hchips').onclick=e=>{const b=e.target.closest('[data-hv]');if(!b)return;$('f_h').value=b.dataset.hv;$('f_hh').value=b.dataset.hv;if(b.dataset.hv&&!$('f_d').value)$('f_d').value=addD(0);$('f_when').value='';whenRefresh()};
 function formTask(){
+  if(!$('f_e').value.trim()){$('f_e').classList.add('need');$('echips').scrollIntoView({block:'center',behavior:'smooth'});toast('¿Cuánto tiempo le dedicas? Elige una duración.');return null}
   if($('f_hh').value.trim()&&hhmm($('f_hh').value)===null){toast('Revisa la hora: usa 24 h, por ejemplo 1630.');return null}
   $('f_h').value=hhmm($('f_hh').value)||'';
   const shared=$('f_w').value.split(/[,;\s]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
@@ -1003,17 +1014,22 @@ function quickSummary(p){const x=[];
   if(p.quad)x.push(QSHORT[p.quad]);else if(p.impSaid)x.push('importancia '+p.imp);
   if(p.rec)x.push(REC_L[p.rec]||p.rec);if(p.deleg)x.push('delegada a '+p.deleg);if(p.focus)x.push(p.focus==='profunda'?'concentración profunda':'tarea liviana');if(p.notes){const sp=splitNotes(p.notes);if(sp.steps.length)x.push(sp.steps.length+(sp.steps.length===1?' paso':' pasos'));if(sp.text)x.push('con nota')}
   return x.join(' · ')}
-$('qt').oninput=()=>{const p=quickParse(),o=$('qprev');
+$('qt').oninput=()=>{const p=quickParse(),o=$('qprev');o.classList.remove('ask');
   if(!p||!p.rich){o.innerHTML='';o.classList.remove('on');return}
   o.classList.add('on');o.innerHTML=`<span>→ <b>${esc(p.title)}</b> · ${esc(quickSummary(p))}</span><button type="button" class="qdet" id="qdet">Detallar</button>`};
 $('qprev').onclick=e=>{if(!e.target.closest('#qdet'))return;const p=quickParse();if(!p)return;
-  const pre={title:p.title,due:p.due||'',time:p.time||'',imp:p.imp,eff:p.eff,quad:p.quad||null,urg:p.urg,rec:p.rec,deleg:p.deleg,follow:p.follow||'',focus:p.focus,notes:p.notes};
+  const pre={title:p.title,due:p.due||'',time:p.time||'',imp:p.imp,eff:p.effSaid?p.eff:'',quad:p.quad||null,urg:p.urg,rec:p.rec,deleg:p.deleg,follow:p.follow||'',focus:p.focus,notes:p.notes};
   $('qprev').innerHTML='';$('qprev').classList.remove('on');openForm(null,pre)};
+function quickCreate(p,eff){
+  const t={id:uidGen(),done:false,_new:true,title:p.title,due:p.due||'',time:p.time||'',imp:p.imp,eff:eff||p.eff,vis:'privada',area:'',shared:[],urg:!!p.urg,notes:p.notes||'',sample:false,quad:p.quad||null,goal:null,rec:p.rec||'',focus:p.focus||'',inbox:false,deleg:p.deleg||'',follow:p.deleg?p.follow:''};
+  $('qt').value='';$('qprev').innerHTML='';$('qprev').classList.remove('on');
+  put(t);const sum=quickSummary({...p,eff:t.eff,effSaid:true});toast('Anotado: '+t.title+(sum?' · '+sum:''),()=>delSilent(t))}
+$('qprev').addEventListener('click',e=>{const b=e.target.closest('[data-qe]');if(!b)return;const p=quickParse();if(p)quickCreate(p,+b.dataset.qe)});
 $('quick').onsubmit=e=>{e.preventDefault();const p=quickParse();
   if(!p||!p.rich){openForm();return}
-  const t={id:uidGen(),done:false,_new:true,title:p.title,due:p.due||'',time:p.time||'',imp:p.imp,eff:p.eff,vis:'privada',area:'',shared:[],urg:!!p.urg,notes:p.notes||'',sample:false,quad:p.quad||null,goal:null,rec:p.rec||'',focus:p.focus||'',inbox:false,deleg:p.deleg||'',follow:p.deleg?p.follow:''};
-  $('qt').value='';$('qprev').innerHTML='';$('qprev').classList.remove('on');
-  put(t);const sum=quickSummary(p);toast('Anotado: '+t.title+(sum?' · '+sum:''),()=>delSilent(t))};
+  if(!p.effSaid){const o=$('qprev');o.classList.add('on','ask');o.innerHTML='<span>¿Cuánto tiempo le dedicas a <b>'+esc(p.title)+'</b>?</span><span class="qeffs">'+EFFS.map(([h,l])=>`<button type="button" class="chip" data-qe="${h}">${l}</button>`).join('')+'</span>';o.querySelector('[data-qe]').focus();return}
+  quickCreate(p);return;
+};
 $('hrs').onchange=()=>{settings.hrs=Math.max(0,+$('hrs').value||0);LS.set('ap_settings',settings);render();savePrefs({hours:settings.hrs})};
 $('meet').onchange=()=>{settings.meet={d:ymd(new Date()),h:Math.max(0,+$('meet').value||0)};LS.set('ap_settings',settings);render()};
 $('olk').onchange=()=>{settings.olk=$('olk').value;LS.set('ap_settings',settings);render()};
