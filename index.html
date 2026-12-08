@@ -648,7 +648,7 @@ summary{color:var(--ink)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 // versión de la app: si hay una más nueva en el servidor, ofrece actualizar
-const APP_VER='20261208-113029';
+const APP_VER='20261208-114407';
 async function checkVersion(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('index.html?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -1269,7 +1269,7 @@ const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('es',{weekday:'short',day:
 function drawOff(){if(!myLeads)return;const L=myLeads;
   $('offfin').checked=!!L.finde;$('offfer').checked=!!L.feriados;$('offvac').checked=!!L.vacaciones;$('offhora').checked=L.conHora!==false;
   $('offhora').disabled=!(L.finde||L.feriados||L.vacaciones);
-  const hoy=ymd(new Date()),nx=Object.keys(FERIADOS).find(d=>d>=hoy);$('nextfer').textContent=nx?'· próximo: '+fmtD(nx)+' ('+FERIADOS[nx]+')':'';
+  const hoy=ymd(new Date()),nx=Object.keys(FERIADOS).sort().find(d=>d>=hoy);$('nextfer').textContent=nx?'· próximo: '+fmtD(nx)+' ('+FERIADOS[nx]+')':'';
   const vs=((prefs&&prefs.libres)||[]).filter(v=>(v.hasta||v.desde)>=hoy).sort((a,b)=>a.desde.localeCompare(b.desde));
   $('vaccount').textContent=vs.length?'· '+vs.length:'';
   $('vaclist').innerHTML=vs.length?vs.map(v=>`<div class="vacrow"><span>${esc(v.nombre||'Vacaciones')}</span><span class="note">${fmtD(v.desde)}${v.hasta&&v.hasta!==v.desde?' – '+fmtD(v.hasta):''}</span><button type="button" class="stx" data-vdel="${esc(v.desde)}|${esc(v.hasta||'')}" aria-label="Quitar">×</button></div>`).join(''):'<div class="note">No tienes vacaciones ni días libres anotados.</div>'}
@@ -1285,6 +1285,8 @@ async function loadLeads(ep){myEndpoint=ep;
     myLeads=data&&data.leads&&data.leads.q?data.leads:(()=>{const b=+((prefs&&prefs.push_before)||30);return{q:{1:[b,...(b<60?[60]:[])],2:[1440],3:[b],4:[]},desde:null,hasta:null}})()}
   catch(e){myLeads=JSON.parse(JSON.stringify(LEADS_DEF))}
   for(const k of ['finde','feriados','vacaciones','conHora'])if(myLeads[k]===undefined)myLeads[k]=LEADS_DEF[k];
+  // feriados descargados por el servidor (tabla feriados), para años sin lista fija
+  try{const {data}=await sb.from('feriados').select('fecha,nombre').gte('fecha',ymd(new Date())).order('fecha').limit(40);for(const f of data||[]){const d=String(f.fecha).slice(0,10);if(!FERIADOS[d])FERIADOS[d]=f.nombre}}catch(e){}
   drawLeads();drawOff()}
 function drawLeads(){if(!myLeads)return;
   $('pushq').innerHTML=[1,2,3,4].map(q=>{const on=(myLeads.q[q]||[]).map(Number);
