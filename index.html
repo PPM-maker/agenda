@@ -191,6 +191,18 @@ html.compact .card .grip{display:none}
 .pqc .chip{height:30px;padding:0 10px;font-size:13px;color:inherit}
 .pqn{font-size:12px}
 @media (max-width:520px){.pqrow{grid-template-columns:1fr}.pql{padding-top:0}}
+.pqoff{display:grid;gap:8px;margin-top:8px;font-size:14px}
+.pqoff label{display:flex;gap:10px;align-items:flex-start;line-height:1.35}
+.pqoff label>input{margin-top:1px}
+.pqoff label.sub{margin-left:26px;font-size:13px}
+.pqoff input[type=checkbox]{width:18px;height:18px;flex:none}
+.vaclist{display:grid;gap:4px;margin:8px 0}
+.vacrow{display:flex;gap:10px;align-items:center;font-size:14px}
+.vacrow span:first-child{font-weight:600}
+.vacrow .stx{margin-left:auto}
+.vacadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.vacadd input{height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);color:inherit;font-size:15px;min-width:0}
+.vacadd #vacname{flex:1 1 140px}
 </style>
 <style>
 header{padding-top:max(clamp(18px,3vw,40px),env(safe-area-inset-top))}
@@ -493,7 +505,19 @@ summary{color:var(--ink)}
           <div id="pushq" class="pushq"></div>
           <div class="row" style="justify-content:flex-start;gap:8px;margin-top:10px;flex-wrap:wrap"><span class="note" style="color:var(--ink)">Horario de avisos aquí:</span>
             <select id="pqfrom" class="sel" aria-label="Desde"></select><span class="note">a</span><select id="pqto" class="sel" aria-label="Hasta"></select></div>
-          <div class="note" style="margin-top:6px">Las actividades sin hora reciben los avisos de 1 y 2 días a tu hora de la mañana. Al acercarse la fecha una tarea cambia de cuadrante (por ejemplo, de Planificar a Hacer ahora): recibe los avisos de ambos.</div>
+          <div class="note" style="margin-top:16px;color:var(--ink);font-weight:600">Días sin avisos en este dispositivo</div>
+          <div class="pqoff">
+            <label><input type="checkbox" id="offfin"><span>Sábados y domingos</span></label>
+            <label><input type="checkbox" id="offfer"><span>Feriados de Chile <span class="note" id="nextfer"></span></span></label>
+            <label><input type="checkbox" id="offvac"><span>Mis vacaciones y días libres</span></label>
+            <label class="sub"><input type="checkbox" id="offhora"><span>Pero avisar igual las actividades con hora agendadas para ese día</span></label>
+          </div>
+          <details id="vacbox" style="margin-top:8px"><summary class="note" style="cursor:pointer;color:var(--ink)">Mis vacaciones y días libres <span id="vaccount"></span></summary>
+            <div id="vaclist" class="vaclist"></div>
+            <div class="vacadd"><input type="date" id="vacfrom" aria-label="Desde"><span class="note">a</span><input type="date" id="vacto" aria-label="Hasta"><input id="vacname" placeholder="Nombre (opcional)" maxlength="40"><button type="button" class="btn" id="vacbtn">Agregar</button></div>
+            <div class="note" style="margin-top:4px">Valen para todos tus dispositivos que tengan marcada la opción de arriba.</div>
+          </details>
+          <div class="note" style="margin-top:10px">Las actividades sin hora reciben los avisos de 1 y 2 días a tu hora de la mañana. Al acercarse la fecha una tarea cambia de cuadrante (por ejemplo, de Planificar a Hacer ahora): recibe los avisos de ambos.</div>
         </div>
         <div class="note" style="margin-top:6px">El aviso matinal llega a la misma hora que elegiste para el resumen por correo.</div>
         <details style="margin-top:12px"><summary class="note" style="cursor:pointer">Instalación, una sola vez: generar la clave del servidor (guía, paso 15)</summary>
@@ -507,6 +531,13 @@ summary{color:var(--ink)}
         <div class="note">Cada mañana: vencidas, plan del día, alto impacto y lo que viene. Tu red de seguridad para no olvidar nada.</div>
         <label class="inl" style="margin:12px 0 8px"><input type="checkbox" id="dg"> Enviarme el resumen cada día</label>
         <div class="row"><label class="note" for="dh">Hora de envío</label><select id="dh" class="sel"><option value="5">05:00</option><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option></select></div>
+        <div class="note" style="margin-top:12px;color:var(--ink);font-weight:600">No enviarlo</div>
+        <div class="pqoff">
+          <label><input type="checkbox" id="mofin"><span>Sábados y domingos</span></label>
+          <label><input type="checkbox" id="mofer"><span>Feriados de Chile</span></label>
+          <label><input type="checkbox" id="movac"><span>En mis vacaciones y días libres (los mismos de los avisos)</span></label>
+        </div>
+        <div class="note" style="margin-top:6px">Si el lunes no hay resumen, la planilla de respaldo llega con el primer resumen de la semana.</div>
         <div class="row" style="margin-top:10px"><span class="note" id="dnote"></span><button class="btn" type="button" id="dtest">Enviarme uno ahora</button></div>
       </div>
       <div class="pn">
@@ -617,7 +648,7 @@ summary{color:var(--ink)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 // versión de la app: si hay una más nueva en el servidor, ofrece actualizar
-const APP_VER='20261204-163202';
+const APP_VER='20261208-113029';
 async function checkVersion(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('index.html?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -888,7 +919,11 @@ $('capurlbtn').onclick=()=>copy(capUrl(),'capurl','capmsg','Dirección copiada. 
 
 // preferencias y resumen diario
 function showPrefs(){const p=prefs||{};$('icsurl').value=p.outlook_ics||'';$('dg').checked=!!p.digest;$('dh').value=p.hour??7;
-  $('dnote').textContent=p.digest?`Llegará cada día cerca de las ${String(p.hour??7).padStart(2,'0')}:05 a ${myEmail}.`:'Desactivado.';renderBanner()}
+  const mo={finde:false,feriados:true,vacaciones:true,...(p.mail_off||{})};$('mofin').checked=!!mo.finde;$('mofer').checked=!!mo.feriados;$('movac').checked=!!mo.vacaciones;
+  ['mofin','mofer','movac'].forEach(id=>$(id).disabled=!p.digest);
+  const salvo=[mo.finde&&'fines de semana',mo.feriados&&'feriados',mo.vacaciones&&'vacaciones'].filter(Boolean);
+  $('dnote').textContent=p.digest?`Llegará cerca de las ${String(p.hour??7).padStart(2,'0')}:05 a ${myEmail}${salvo.length?', salvo '+salvo.join(', ').replace(/, ([^,]*)$/,' y $1'):', todos los días'}.`:'Desactivado.';renderBanner()}
+['mofin','mofer','movac'].forEach(id=>$(id).onchange=()=>savePrefs({mail_off:{finde:$('mofin').checked,feriados:$('mofer').checked,vacaciones:$('movac').checked}}));
 async function savePrefs(patch){
   if(!me)return;prefs={...(prefs||{digest:false,hour:7,hours:settings.hrs}),...patch};showPrefs();
   const {error}=await sb.from('prefs').upsert({owner:me,...patch,updated_at:new Date().toISOString()});if(error)toast('No se pudo guardar la preferencia.');
@@ -1227,13 +1262,30 @@ async function pushState(){
 }
 // anticipación por cuadrante y horario de avisos, guardados en este dispositivo (push_subs.leads)
 const LEADS=[[15,'15 min'],[30,'30 min'],[60,'1 h'],[120,'2 h'],[720,'12 h'],[1440,'1 día'],[2880,'2 días']];
-const LEADS_DEF={q:{1:[15,60],2:[1440],3:[15],4:[]},desde:null,hasta:null};
+const LEADS_DEF={q:{1:[15,60],2:[1440],3:[15],4:[]},desde:null,hasta:null,finde:false,feriados:true,vacaciones:true,conHora:true};
+// feriados nacionales de Chile (los mismos que usa el servidor de avisos)
+const FERIADOS={"2026-12-08":"Inmaculada Concepción","2026-12-25":"Navidad","2027-01-01":"Año Nuevo","2027-03-26":"Viernes Santo","2027-03-27":"Sábado Santo","2027-05-01":"Día del Trabajo","2027-05-21":"Glorias Navales","2027-06-21":"Pueblos Indígenas","2027-06-28":"San Pedro y San Pablo","2027-07-16":"Virgen del Carmen","2027-08-15":"Asunción de la Virgen","2027-09-17":"Fiestas Patrias","2027-09-18":"Independencia Nacional","2027-09-19":"Glorias del Ejército","2027-10-11":"Encuentro de Dos Mundos","2027-10-31":"Iglesias Evangélicas","2027-11-01":"Todos los Santos","2027-12-08":"Inmaculada Concepción","2027-12-25":"Navidad"};
+const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'});
+function drawOff(){if(!myLeads)return;const L=myLeads;
+  $('offfin').checked=!!L.finde;$('offfer').checked=!!L.feriados;$('offvac').checked=!!L.vacaciones;$('offhora').checked=L.conHora!==false;
+  $('offhora').disabled=!(L.finde||L.feriados||L.vacaciones);
+  const hoy=ymd(new Date()),nx=Object.keys(FERIADOS).find(d=>d>=hoy);$('nextfer').textContent=nx?'· próximo: '+fmtD(nx)+' ('+FERIADOS[nx]+')':'';
+  const vs=((prefs&&prefs.libres)||[]).filter(v=>(v.hasta||v.desde)>=hoy).sort((a,b)=>a.desde.localeCompare(b.desde));
+  $('vaccount').textContent=vs.length?'· '+vs.length:'';
+  $('vaclist').innerHTML=vs.length?vs.map(v=>`<div class="vacrow"><span>${esc(v.nombre||'Vacaciones')}</span><span class="note">${fmtD(v.desde)}${v.hasta&&v.hasta!==v.desde?' – '+fmtD(v.hasta):''}</span><button type="button" class="stx" data-vdel="${esc(v.desde)}|${esc(v.hasta||'')}" aria-label="Quitar">×</button></div>`).join(''):'<div class="note">No tienes vacaciones ni días libres anotados.</div>'}
+['offfin','offfer','offvac','offhora'].forEach(id=>$(id).onchange=()=>{if(!myLeads)return;myLeads.finde=$('offfin').checked;myLeads.feriados=$('offfer').checked;myLeads.vacaciones=$('offvac').checked;myLeads.conHora=$('offhora').checked;drawOff();saveLeads()});
+$('vacbtn').onclick=async()=>{const d=$('vacfrom').value,h=$('vacto').value||d;if(!d){toast('Elige la fecha de inicio.');return}if(h<d){toast('La fecha final es anterior a la inicial.');return}
+  const libres=[...((prefs&&prefs.libres)||[]),{desde:d,hasta:h,nombre:$('vacname').value.trim()}];prefs=prefs||{};prefs.libres=libres;
+  await savePrefs({libres});$('vacfrom').value=$('vacto').value=$('vacname').value='';drawOff();toast('Días libres guardados.')};
+$('vaclist').onclick=async e=>{const b=e.target.closest('[data-vdel]');if(!b)return;const [d,h]=b.dataset.vdel.split('|');
+  const libres=((prefs&&prefs.libres)||[]).filter(v=>!(v.desde===d&&(v.hasta||'')===h));prefs.libres=libres;await savePrefs({libres});drawOff()};
 let myLeads=null,myEndpoint=null;
 async function loadLeads(ep){myEndpoint=ep;
   try{const {data}=await sb.from('push_subs').select('leads').eq('endpoint',ep).maybeSingle();
     myLeads=data&&data.leads&&data.leads.q?data.leads:(()=>{const b=+((prefs&&prefs.push_before)||30);return{q:{1:[b,...(b<60?[60]:[])],2:[1440],3:[b],4:[]},desde:null,hasta:null}})()}
   catch(e){myLeads=JSON.parse(JSON.stringify(LEADS_DEF))}
-  drawLeads()}
+  for(const k of ['finde','feriados','vacaciones','conHora'])if(myLeads[k]===undefined)myLeads[k]=LEADS_DEF[k];
+  drawLeads();drawOff()}
 function drawLeads(){if(!myLeads)return;
   $('pushq').innerHTML=[1,2,3,4].map(q=>{const on=(myLeads.q[q]||[]).map(Number);
     return `<div class="pqrow"><span class="pql" style="--c:var(${QN[q][2]})">${QN[q][0]}</span><span class="pqc">${LEADS.map(([m,l])=>`<button type="button" class="chip" data-lq="${q}" data-lm="${m}" aria-pressed="${on.includes(m)}">${l}</button>`).join('')}${on.length?'':'<span class="note pqn">sin avisos</span>'}</span></div>`}).join('');
