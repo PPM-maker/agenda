@@ -653,7 +653,7 @@ summary{color:var(--ink)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 // versión de la app: si hay una más nueva en el servidor, ofrece actualizar
-const APP_VER='20261210-102136';
+const APP_VER='20261211-093046';
 async function checkVersion(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('index.html?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -959,7 +959,7 @@ function openForm(t,preset,split,focus){
   $('modal').classList.add('on');setTimeout(()=>(split?$('f_parts'):focus?$(focus):$('f_t')).focus(),50);
 }
 const plusDays=n=>ymd(new Date(Date.now()+n*864e5));
-$('f_dl').oninput=()=>{if($('f_dl').value.trim()&&!$('f_fu').value)$('f_fu').value=plusDays(3)};
+$('f_dl').oninput=()=>{if($('f_dl').value.trim()&&!$('f_fu').value)$('f_fu').value=plusDays(3);$('f_e').placeholder=$('f_dl').value.trim()?'Opcional (delegada)':'¿Cuánto?';$('f_e').classList.remove('need')};
 function effHint(){const a=$('f_a').value.trim(),h=HIST.n>=5?(HIST.area[a]||null):null,f=h?h.f:(HIST.n>=5?HIST.f:1);
   $('effhint').textContent=HIST.n>=5&&Math.abs(f-1)>.1?`${h?'En “'+a+'”':'En general'} sueles tardar ${String(Math.round(f*10)/10).replace('.',',')}× lo que estimas (${h?h.n:HIST.n} actividades medidas).`:''}
 $('f_a').oninput=effHint;
@@ -1043,6 +1043,8 @@ $('hchips').onclick=e=>{const b=e.target.closest('[data-hv]');if(!b)return;
 $('mchips').onclick=e=>{const b=e.target.closest('[data-mv]');if(!b||b.disabled)return;const cur=$('f_h').value;if(!cur)return;
   const v=cur.slice(0,2)+':'+b.dataset.mv;$('f_h').value=v;$('f_hh').value=v;$('f_when').value='';whenRefresh()};
 function formTask(){
+  // las delegadas no usan tu tiempo: no se pide la duración (queda en 15 min para el seguimiento)
+  if(!$('f_e').value.trim()&&$('f_dl').value.trim()){$('f_e').value='0.25'}
   if(!$('f_e').value.trim()){$('f_e').classList.add('need');$('echips').scrollIntoView({block:'center',behavior:'smooth'});toast('¿Cuánto tiempo le dedicas? Elige una duración.');return null}
   if($('f_hh').value.trim()&&hhmm($('f_hh').value)===null){toast('Revisa la hora: usa 24 h, por ejemplo 1630.');return null}
   $('f_h').value=hhmm($('f_hh').value)||'';
@@ -1131,10 +1133,11 @@ $('qprev').onclick=e=>{if(!e.target.closest('#qdet'))return;const p=quickParse()
 function quickCreate(p,eff){
   const t={id:uidGen(),done:false,_new:true,title:p.title,due:p.due||'',time:p.time||'',imp:p.imp,eff:eff||p.eff,vis:'privada',area:'',shared:[],urg:!!p.urg,notes:p.notes||'',sample:false,quad:p.quad||null,goal:null,rec:p.rec||'',focus:p.focus||'',inbox:false,deleg:p.deleg||'',follow:p.deleg?p.follow:''};
   $('qt').value='';$('qprev').innerHTML='';$('qprev').classList.remove('on');
-  put(t);const sum=quickSummary({...p,eff:t.eff,effSaid:true});toast('Anotado: '+t.title+(sum?' · '+sum:''),()=>delSilent(t))}
+  put(t);const sum=quickSummary({...p,eff:t.eff,effSaid:!p.deleg||p.effSaid});toast('Anotado: '+t.title+(sum?' · '+sum:''),()=>delSilent(t))}
 $('qprev').addEventListener('click',e=>{const b=e.target.closest('[data-qe]');if(!b)return;const p=quickParse();if(p)quickCreate(p,+b.dataset.qe)});
 $('quick').onsubmit=e=>{e.preventDefault();const p=quickParse();
   if(!p||!p.rich){openForm();return}
+  if(p.deleg&&!p.effSaid){quickCreate(p,.25);return}
   if(!p.effSaid){const o=$('qprev');o.classList.add('on','ask');o.innerHTML='<span>¿Cuánto tiempo le dedicas a <b>'+esc(p.title)+'</b>?</span><span class="qeffs">'+EFFS.map(([h,l])=>`<button type="button" class="chip" data-qe="${h}">${l}</button>`).join('')+'</span>';o.querySelector('[data-qe]').focus();return}
   quickCreate(p);return;
 };
