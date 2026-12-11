@@ -572,7 +572,7 @@ summary{color:var(--ink)}
 
 <div id="ppmenu" role="menu"></div>
 <div id="updbar" hidden><span>Hay una versión nueva de la app.</span><button type="button" id="updgo">Actualizar</button><button type="button" id="updno" aria-label="Más tarde">Más tarde</button></div>
-<div class="modal" id="modal"><form class="sheet" id="form">
+<div class="modal" id="modal"><form class="sheet" id="form" novalidate>
   <h2 id="ftitle" style="margin:0 0 14px">Actividad</h2>
   <div class="f"><label for="f_t">Título</label><input id="f_t" required maxlength="300"></div>
   <div class="f when"><label for="f_when">Cuándo <span class="lbl2">Escribe, por ejemplo: mañana 1630 · vie 0900 · 15/12 1400</span></label>
@@ -605,7 +605,7 @@ summary{color:var(--ink)}
   <div class="f"><label for="f_q">Ubicación en la matriz</label><select id="f_q"><option value="">Automática (según importancia y fecha)</option><option value="1">Fijar en Hacer ahora</option><option value="2">Fijar en Planificar</option><option value="3">Fijar en Delegar o acotar</option><option value="4">Fijar en Eliminar o postergar</option></select></div>
   <div class="g2"><div class="f"><label for="f_fo">Tipo de trabajo</label><select id="f_fo"><option value="">Automático (según duración)</option><option value="profunda">Concentración profunda</option><option value="liviana">Liviana (correos, trámites, llamadas)</option></select></div>
   <div class="f"><label for="f_r">Repetir</label><select id="f_r"><option value="">No se repite</option><option value="diaria">Cada día</option><option value="laboral">Cada día hábil (lun–vie)</option><option value="semanal">Cada semana</option><option value="quincenal">Cada 2 semanas</option><option value="mensual">Cada mes</option><option value="anual">Cada año</option></select></div></div>
-  <div class="g2"><div class="f"><label for="f_dl">Delegada a</label><input id="f_dl" placeholder="Nombre de la persona" maxlength="120"></div><div class="f"><label for="f_fu">Revisar el</label><input id="f_fu" type="date"></div></div>
+  <div class="g2"><div class="f"><label for="f_dl">Delegada a</label><input id="f_dl" placeholder="Nombre de la persona" maxlength="120"></div><div class="f"><label for="f_fu">Revisar el <span class="lbl2i" id="f_fuh">si la delegas</span></label><input id="f_fu" type="date" disabled></div></div>
   <label class="inl"><input type="checkbox" id="f_u"> Marcar como urgente aunque falte más de 1 día</label>
   </details>
   <div class="f" style="margin-top:12px"><label for="f_n">Notas</label><textarea id="f_n"></textarea></div>
@@ -653,7 +653,7 @@ summary{color:var(--ink)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 // versión de la app: si hay una más nueva en el servidor, ofrece actualizar
-const APP_VER='20261211-093046';
+const APP_VER='20261211-100903';
 async function checkVersion(){
   if(location.protocol==='file:')return;
   try{const r=await fetch('index.html?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -948,7 +948,7 @@ function openForm(t,preset,split,focus){
   editing=t||null;const x=t||{title:$('qt').value.trim(),imp:3,eff:'',vis:'privada',shared:[],...(preset||{})};
   $('ftitle').textContent=t?'Editar actividad':'Nueva actividad';
   $('f_t').value=x.title||'';$('f_d').value=x.due||'';$('f_h').value=(x.time||'').slice(0,5);$('f_hh').value=$('f_h').value;$('f_when').value='';whenRefresh();$('f_i').value=x.imp||3;$('f_e').value=t?(x.eff||1):(x.eff||'');effChips();$('f_v').value=x.vis;$('f_a').value=x.area||'';$('f_w').value=(x.shared||[]).join(', ');$('f_u').checked=!!x.urg;$('f_q').value=x.quad||'';
-  $('f_g').innerHTML='<option value="">Sin objetivo</option>'+Object.values(goals).map(g=>`<option value="${esc(g.id)}">${esc(g.name)} (${GN[g.prio]})</option>`).join('')+(x.goal&&!goals[x.goal]?'<option value="'+esc(x.goal)+'">Objetivo de otra persona</option>':'');$('f_g').value=x.goal||'';{const sp=splitNotes(x.notes);$('f_n').value=sp.text;formSteps=sp.steps;drawFSteps();}$('f_r').value=x.rec||'';$('f_fo').value=x.focus||'';$('f_dl').value=x.deleg||'';$('f_fu').value=x.follow||'';effHint();$('f_parts').value='';$('splitbox').hidden=!split;bigHint();
+  $('f_g').innerHTML='<option value="">Sin objetivo</option>'+Object.values(goals).map(g=>`<option value="${esc(g.id)}">${esc(g.name)} (${GN[g.prio]})</option>`).join('')+(x.goal&&!goals[x.goal]?'<option value="'+esc(x.goal)+'">Objetivo de otra persona</option>':'');$('f_g').value=x.goal||'';{const sp=splitNotes(x.notes);$('f_n').value=sp.text;formSteps=sp.steps;drawFSteps();}$('f_r').value=x.rec||'';$('f_fo').value=x.focus||'';$('f_dl').value=x.deleg||'';$('f_fu').value=x.follow||'';if(typeof fuSync==='function')fuSync();effHint();$('f_parts').value='';$('splitbox').hidden=!split;bigHint();
   const advSet=!!(x.vis&&x.vis!=='privada'||x.goal||x.area||x.quad||x.focus||x.rec||x.deleg||x.urg);
   $('fmore').open=!simpleMode()||advSet||focus==='f_dl';
   $('fmoresum').textContent=[x.goal&&goals[x.goal]?goals[x.goal].name:'',x.vis&&x.vis!=='privada'?VIS[x.vis]:'',x.rec?'se repite':'',x.deleg?'delegada':''].filter(Boolean).join(' · ');
@@ -959,7 +959,8 @@ function openForm(t,preset,split,focus){
   $('modal').classList.add('on');setTimeout(()=>(split?$('f_parts'):focus?$(focus):$('f_t')).focus(),50);
 }
 const plusDays=n=>ymd(new Date(Date.now()+n*864e5));
-$('f_dl').oninput=()=>{if($('f_dl').value.trim()&&!$('f_fu').value)$('f_fu').value=plusDays(3);$('f_e').placeholder=$('f_dl').value.trim()?'Opcional (delegada)':'¿Cuánto?';$('f_e').classList.remove('need')};
+const fuSync=()=>{const on=!!$('f_dl').value.trim();$('f_fu').disabled=!on;$('f_fuh').hidden=on;if(!on)$('f_fu').value=''};
+$('f_dl').oninput=()=>{if($('f_dl').value.trim()&&!$('f_fu').value)$('f_fu').value=plusDays(3);fuSync();$('f_e').placeholder=$('f_dl').value.trim()?'Opcional (delegada)':'¿Cuánto?';$('f_e').classList.remove('need')};
 function effHint(){const a=$('f_a').value.trim(),h=HIST.n>=5?(HIST.area[a]||null):null,f=h?h.f:(HIST.n>=5?HIST.f:1);
   $('effhint').textContent=HIST.n>=5&&Math.abs(f-1)>.1?`${h?'En “'+a+'”':'En general'} sueles tardar ${String(Math.round(f*10)/10).replace('.',',')}× lo que estimas (${h?h.n:HIST.n} actividades medidas).`:''}
 $('f_a').oninput=effHint;
@@ -1043,6 +1044,8 @@ $('hchips').onclick=e=>{const b=e.target.closest('[data-hv]');if(!b)return;
 $('mchips').onclick=e=>{const b=e.target.closest('[data-mv]');if(!b||b.disabled)return;const cur=$('f_h').value;if(!cur)return;
   const v=cur.slice(0,2)+':'+b.dataset.mv;$('f_h').value=v;$('f_hh').value=v;$('f_when').value='';whenRefresh()};
 function formTask(){
+  // validación propia (el formulario usa novalidate: una fecha a medio escribir en un campo que no importa ya no bloquea el guardado)
+  if(!$('f_t').value.trim()){$('f_t').focus();toast('Escribe qué hay que hacer.');return null}
   // las delegadas no usan tu tiempo: no se pide la duración (queda en 15 min para el seguimiento)
   if(!$('f_e').value.trim()&&$('f_dl').value.trim()){$('f_e').value='0.25'}
   if(!$('f_e').value.trim()){$('f_e').classList.add('need');$('echips').scrollIntoView({block:'center',behavior:'smooth'});toast('¿Cuánto tiempo le dedicas? Elige una duración.');return null}
